@@ -86,6 +86,27 @@
         </div>
       </div>
     </template>
+
+    <!-- Date Selection -->
+    <div class="flex flex-col gap-3">
+      <h2
+        class="font-['Noto_Serif'] text-[22px] font-semibold text-base-content mb-2"
+      >
+        Pilih Tanggal Booking
+      </h2>
+      <div class="bg-base-100/20 backdrop-blur-sm p-4 rounded-2xl border-2 border-base-content/10">
+        <input
+          x-model="selectedDate"
+          :min="minBookingDate"
+          type="date"
+          class="input input-bordered w-full bg-base-100/70"
+          @change="loadBookingData(selectedDate)"
+        />
+        <p class="mt-2 text-sm text-base-content/70">
+          Booking tersedia untuk hari ini dan tanggal berikutnya, selama slot masih tersedia.
+        </p>
+      </div>
+    </div>
    
 
     <!-- Messages -->
@@ -193,10 +214,10 @@
       <h2
         class="font-['Noto_Serif'] text-[22px] font-semibold text-base-content mb-2"
       >
-        Pilih Waktu Hari Ini
+        Pilih Waktu
       </h2>
       <p class="text-sm text-base-content/70">
-        Booking hanya tersedia untuk hari ini. Pilih jam dari grid di bawah.
+        Pilih jam dari grid di bawah sesuai tanggal yang sudah dipilih.
       </p>
 
       <!-- Time Slot Availability Grid -->
@@ -256,7 +277,7 @@
           <span class="text-base-content/70">Tanggal & Waktu:</span>
           <span
             class="font-semibold"
-            x-text="bookingTime ? todayDate + ' ' + bookingTime : '-'"
+            x-text="bookingTime ? selectedDate + ' ' + bookingTime : '-'"
           ></span>
         </div>
         <div class="divider my-2"></div>
@@ -287,6 +308,7 @@
       return {
         currentPage: "booking",
         theme: localStorage.getItem("barbersync-theme") || "coffee",
+        minBookingDate: new Date().toISOString().split("T")[0],
         services: [
           {
             serviceId: 1,
@@ -318,7 +340,7 @@
         selectedBarber: 0,
         selectedBarberName: "Siapa Saja",
         bookingTime: "",
-        todayDate: new Date().toISOString().split("T")[0],
+        selectedDate: "<%= date || '' %>",
         catatan: "",
         message: "",
         messageType: "success",
@@ -365,6 +387,43 @@
           this.loadTimeSlots();
         },
 
+        async loadBookingData(date = this.selectedDate || this.minBookingDate) {
+          const targetDate = date || this.minBookingDate;
+          this.selectedDate = targetDate;
+
+          try {
+            const params = new URLSearchParams();
+            params.set("date", targetDate);
+            const response = await fetch("/api/public/bootstrap?" + params.toString());
+            if (!response.ok) {
+              return;
+            }
+
+            const data = await response.json();
+            if (!data.ok) {
+              return;
+            }
+
+            this.services = data.services || this.services;
+            this.barbers = data.barbers || [];
+            this.schedules = data.schedules || [];
+
+            const selectedBarberExists = !this.selectedBarber || this.barbers.some((barber) => Number(barber.barberId || barber.id) === Number(this.selectedBarber) && barber.availableToday);
+            if (!selectedBarberExists) {
+              this.setBarber(null, "Siapa Saja");
+            } else {
+              this.loadTimeSlots();
+            }
+
+            if (this.bookingTime && !this.timeSlotGrid.some((slot) => slot.time === this.bookingTime && slot.available)) {
+              this.bookingTime = "";
+            }
+          } catch (error) {
+            this.message = "Gagal memuat jadwal untuk tanggal tersebut";
+            this.messageType = "error";
+          }
+        },
+
         submitBooking() {
           if (!this.selectedService || !this.bookingTime) {
             this.message = "Silahkan lengkapi semua field yang diperlukan";
@@ -391,7 +450,7 @@
           const inputs = {
             serviceId: String(this.selectedService),
             barberId: this.selectedBarber ? String(this.selectedBarber) : "",
-            date: this.todayDate,
+            date: this.selectedDate || this.minBookingDate,
             time: this.bookingTime,
             catatan: this.catatan || "",
           };
@@ -433,6 +492,10 @@
         init() {
           this.setTheme(this.theme);
 
+          if (!this.selectedDate) {
+            this.selectedDate = this.minBookingDate;
+          }
+
           try {
             const urlParams = new URLSearchParams(window.location.search);
             const error = urlParams.get("error");
@@ -458,6 +521,10 @@
             this.schedules = [];
           }
           this.loadTimeSlots();
+
+          if (!this.bookingTime) {
+            this.bookingTime = "";
+          }
 
           try {
             this.userBookings = window.BarberSyncStore.getCurrentUserQueue(this.user);

@@ -55,6 +55,20 @@ CREATE TABLE IF NOT EXISTS barbers (
 );
 
 -- ------------------------------------------------------------
+-- 3b. BARBER DAY OFF  (libur per tanggal)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS barber_day_offs (
+    dayOffId    INTEGER PRIMARY KEY AUTOINCREMENT,
+    barberId    INTEGER NOT NULL
+                        REFERENCES barbers(barberId) ON DELETE CASCADE,
+    tanggalLibur DATE    NOT NULL,
+    reason      TEXT,
+    createdAt   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updatedAt   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(barberId, tanggalLibur)
+);
+
+-- ------------------------------------------------------------
 -- 4. SERVICE  (layanan / paket potong)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS services (
@@ -169,6 +183,8 @@ CREATE INDEX IF NOT EXISTS idx_bookings_status    ON bookings(statusBooking);
 CREATE INDEX IF NOT EXISTS idx_bookings_tanggal   ON bookings(tanggalBooking);
 CREATE INDEX IF NOT EXISTS idx_schedules_barber   ON schedules(barberId);
 CREATE INDEX IF NOT EXISTS idx_schedules_tanggal  ON schedules(tanggalJadwal);
+CREATE INDEX IF NOT EXISTS idx_barber_day_offs_barber  ON barber_day_offs(barberId);
+CREATE INDEX IF NOT EXISTS idx_barber_day_offs_tanggal ON barber_day_offs(tanggalLibur);
 CREATE INDEX IF NOT EXISTS idx_notif_user         ON notifications(userId);
 CREATE INDEX IF NOT EXISTS idx_notif_booking      ON notifications(bookingId);
 CREATE INDEX IF NOT EXISTS idx_payments_booking   ON payments(bookingId);

@@ -122,6 +122,10 @@ export const createBooking = ({
   }
 
   const targetDate = normalizeDate(date);
+  const today = normalizeDate();
+  if (targetDate < today) {
+    return { ok: false, message: "Tanggal booking tidak boleh di masa lalu" };
+  }
   if (!isValidScheduleTime(time)) {
     return { ok: false, message: "Jam booking tidak valid" };
   }
@@ -130,9 +134,17 @@ export const createBooking = ({
   let scheduleRow = null;
   if (barberId) {
     scheduleRow = queryOne(
-      `SELECT * FROM schedules WHERE barberId = ? AND tanggalJadwal = ? AND jamMulai = ? LIMIT 1`,
+      `SELECT * FROM schedules
+       WHERE barberId = ? AND tanggalJadwal = ? AND jamMulai = ? AND status = 'tersedia'
+       LIMIT 1`,
       [barberId, targetDate, time],
     );
+    if (!scheduleRow) {
+      return {
+        ok: false,
+        message: "Kapster tidak tersedia pada tanggal atau jam tersebut",
+      };
+    }
   }
   if (!scheduleRow) {
     scheduleRow = queryOne(
@@ -140,7 +152,7 @@ export const createBooking = ({
       [targetDate, time],
     );
   }
-  if (!scheduleRow || scheduleRow.status !== "tersedia") {
+  if (!scheduleRow) {
     return { ok: false, message: "Slot waktu sudah penuh" };
   }
 

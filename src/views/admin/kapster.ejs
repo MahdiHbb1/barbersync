@@ -1,9 +1,40 @@
+<%
+  const selectedDate = (typeof date !== "undefined" && date)
+    ? date
+    : new Date().toISOString().split("T")[0];
+%>
 <section class="space-y-6">
   <div class="space-y-2">
     <p class="text-xs uppercase tracking-[0.35em] text-primary font-semibold">Staf & Jadwal</p>
     <h2 class="text-3xl lg:text-4xl font-bold">Daftar Kapster</h2>
-    <p class="text-base-content/70 max-w-3xl">Aktifkan atau non-aktifkan kapster untuk hari ini. Perubahan tersimpan di memori server demo.</p>
+    <p class="text-base-content/70 max-w-3xl">Atur kapster yang libur untuk tanggal tertentu agar slot booking ikut terkunci.</p>
   </div>
+
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10 lg:col-span-2">
+      <p class="text-sm text-base-content/70">Tanggal yang dipilih</p>
+      <form class="mt-2 flex flex-col sm:flex-row gap-3" method="get" action="/admin/kapster">
+        <input
+          type="date"
+          name="date"
+          value="<%= selectedDate %>"
+          class="input input-bordered w-full bg-base-100/70"
+        />
+        <button type="submit" class="btn btn-primary">
+          Muat Tanggal
+        </button>
+      </form>
+      <p class="mt-2 text-sm text-base-content/60">
+        Ubah tanggal lalu tekan muat untuk melihat status kapster pada hari itu.
+      </p>
+    </div>
+    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
+      <p class="text-sm text-base-content/70">Panduan</p>
+      <p class="mt-2 text-sm text-base-content/70">
+        Klik tombol libur pada kapster aktif untuk menonaktifkan slot di tanggal terpilih.
+      </p>
+    </div>
+  </section>
 
   <section class="bg-base-100/20 backdrop-blur-sm rounded-2xl border border-base-content/10 p-4">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -12,11 +43,18 @@
           <div>
             <h3 class="font-semibold text-base-content"><%= b.name %></h3>
             <p class="text-sm text-base-content/70"><%= b.role %></p>
+            <p class="text-xs text-base-content/60 mt-1">
+              Status tanggal ini: <span class="font-semibold <%= b.availableToday ? 'text-success' : 'text-error' %>"><%= b.availableToday ? 'Tersedia' : 'Tidak tersedia' %></span>
+            </p>
             <p class="text-xs text-base-content/60 mt-2">Terakhir aktif: <%= b.lastActive %></p>
           </div>
           <div class="mt-4 flex items-center justify-between">
-            <span class="text-sm font-semibold <%= b.availableToday ? 'text-success' : 'text-error' %>"><%= b.availableToday ? 'Aktif Hari Ini' : 'Non-aktif' %></span>
-            <a href="/admin/kapster/toggle/<%= b.barberId %>" class="btn btn-sm <%= b.availableToday ? 'btn-outline' : 'btn-primary' %>"><%= b.availableToday ? 'Non-aktifkan' : 'Aktifkan' %></a>
+            <span class="text-sm font-semibold <%= b.status === 'aktif' ? 'text-success' : 'text-error' %>"><%= b.status === 'aktif' ? 'Aktif Permanen' : 'Nonaktif Permanen' %></span>
+            <% if (b.status === 'aktif') { %>
+              <a href="/admin/kapster/toggle/<%= b.barberId %>?date=<%= selectedDate %>" class="btn btn-sm <%= b.availableToday ? 'btn-outline' : 'btn-primary' %>"><%= b.availableToday ? 'Liburkan Tanggal Ini' : 'Aktifkan Tanggal Ini' %></a>
+            <% } else { %>
+              <span class="btn btn-sm btn-disabled">Nonaktif Permanen</span>
+            <% } %>
           </div>
         </div>
       <% }) %>

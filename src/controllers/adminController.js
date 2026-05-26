@@ -90,12 +90,16 @@ export const renderAdminUsers = (req, res) => {
 };
 
 export const renderAdminKapster = (req, res) => {
+  const date = req.query.date ? String(req.query.date) : undefined;
   renderAdmin(
     res,
     "admin/kapster",
     "admin-kapster",
     "Daftar Kapster",
-    getAdminBarbersData(),
+    {
+      ...getAdminBarbersData(date),
+      date,
+    },
   );
 };
 
@@ -112,7 +116,8 @@ export const renderAdminSchedules = (req, res) => {
 };
 
 export const toggleBarberAvailability = (req, res) => {
-  const result = toggleBarberAvailabilityById(Number(req.params.id));
+  const date = req.body.date ? String(req.body.date) : req.query.date ? String(req.query.date) : null;
+  const result = toggleBarberAvailabilityById(Number(req.params.id), date);
   if (!result.ok) {
     return res.status(404).json(result);
   }
@@ -120,11 +125,15 @@ export const toggleBarberAvailability = (req, res) => {
 };
 
 export const toggleBarberAvailabilityForm = (req, res) => {
-  const result = toggleBarberAvailabilityById(Number(req.params.id));
+  const date = req.query.date ? String(req.query.date) : null;
+  const result = toggleBarberAvailabilityById(Number(req.params.id), date);
   if (!result.ok) {
     return res.redirect("/admin/kapster?error=" + encodeURIComponent(result.message));
   }
-  return res.redirect("/admin/kapster");
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  const target = params.toString() ? "/admin/kapster?" + params.toString() : "/admin/kapster";
+  return res.redirect(target);
 };
 
 export const updateBookingStatus = (req, res) => {

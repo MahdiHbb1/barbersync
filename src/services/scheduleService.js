@@ -12,24 +12,22 @@ const formatTimeLabel = (time) => String(time || "").replace(":", ".");
 
 export const ensureSchedulesForDate = (date = normalizeDate()) => {
   const targetDate = normalizeDate(date);
-  const existingSlots =
-    queryOne(
-      `SELECT COUNT(*) AS count FROM schedules WHERE tanggalJadwal = ?`,
-      [targetDate],
-    )?.count || 0;
-  if (existingSlots > 0) {
-    return;
-  }
-
   const activeBarbers = queryAll(
-    `SELECT barberId FROM barbers WHERE status = 'aktif'`,
+    `SELECT b.barberId
+     FROM barbers b
+     LEFT JOIN barber_day_offs d
+       ON d.barberId = b.barberId
+      AND d.tanggalLibur = ?
+     WHERE b.status = 'aktif'
+       AND d.dayOffId IS NULL`,
+    [targetDate],
   );
   const slots = getDailyTimeSlots();
   transaction(() => {
     for (const barber of activeBarbers) {
       for (const slot of slots) {
         run(
-          `INSERT INTO schedules (barberId, tanggalJadwal, jamMulai, jamSelesai, status)
+          `INSERT OR IGNORE INTO schedules (barberId, tanggalJadwal, jamMulai, jamSelesai, status)
            VALUES (?, ?, ?, ?, 'tersedia')`,
           [barber.barberId, targetDate, slot.startTime, slot.endTime],
         );
@@ -102,8 +100,26 @@ export const generateSchedules = (date, barberId = null) => {
   const targetDate = normalizeDate(date);
   const slots = getDailyTimeSlots();
   const barbers = barberId
-    ? queryAll(`SELECT * FROM barbers WHERE barberId = ?`, [Number(barberId)])
-    : queryAll(`SELECT * FROM barbers WHERE status = 'aktif'`);
+    ? queryAll(
+        `SELECT b.*
+         FROM barbers b
+         LEFT JOIN barber_day_offs d
+           ON d.barberId = b.barberId
+          AND d.tanggalLibur = ?
+         WHERE b.barberId = ?
+           AND (d.dayOffId IS NULL OR d.tanggalLibur IS NULL)`,
+        [targetDate, Number(barberId)],
+      )
+    : queryAll(
+        `SELECT b.*
+         FROM barbers b
+         LEFT JOIN barber_day_offs d
+           ON d.barberId = b.barberId
+          AND d.tanggalLibur = ?
+         WHERE b.status = 'aktif'
+           AND d.dayOffId IS NULL`,
+        [targetDate],
+      );
 
   transaction(() => {
     for (const barber of barbers) {

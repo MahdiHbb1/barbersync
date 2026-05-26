@@ -137,6 +137,13 @@
               ></span>
             </div>
             <div class="flex justify-between">
+              <span class="text-base-content/70">Tanggal:</span>
+              <span
+                class="font-semibold"
+                x-text="formatBookingDate(currentQueue.date)"
+              ></span>
+            </div>
+            <div class="flex justify-between">
               <span class="text-base-content/70">Jam:</span>
               <span
                 class="font-semibold"
@@ -196,7 +203,7 @@
                   ></p>
                   <p
                     class="text-xs text-base-content/70"
-                    x-text="item.jamBooking"
+                    x-text="formatBookingDate(item.date) + ' • ' + item.jamBooking"
                   ></p>
                 </div>
               </div>
@@ -310,6 +317,17 @@
 
         navigateBooking() {
           window.location.href = "/booking";
+        },
+
+        formatBookingDate(dateValue) {
+          if (!dateValue) return "-";
+          const date = new Date(`${dateValue}T00:00:00`);
+          if (Number.isNaN(date.getTime())) return String(dateValue);
+          return date.toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric",
+          });
         },
 
         async fetchFromServer() {

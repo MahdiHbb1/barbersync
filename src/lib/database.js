@@ -66,6 +66,12 @@ const transaction = (callback) => {
 const normalizeDate = (value = new Date()) =>
   new Date(value).toISOString().split("T")[0];
 
+const addDays = (value, amount) => {
+  const date = new Date(`${normalizeDate(value)}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + amount);
+  return date.toISOString().split("T")[0];
+};
+
 const readSchema = () => fs.readFileSync(schemaPath, "utf8");
 
 const getUserRowByIdentifier = (identifier) =>
@@ -218,24 +224,22 @@ const ensureSeeded = () => {
 
 const ensureSchedulesForDate = (date = normalizeDate()) => {
   const targetDate = normalizeDate(date);
-  const existingSlots =
-    queryOne(
-      `SELECT COUNT(*) AS count FROM schedules WHERE tanggalJadwal = ?`,
-      [targetDate],
-    )?.count || 0;
-  if (existingSlots > 0) {
-    return;
-  }
-
   const activeBarbers = queryAll(
-    `SELECT barberId FROM barbers WHERE status = 'aktif'`,
+    `SELECT b.barberId
+     FROM barbers b
+     LEFT JOIN barber_day_offs d
+       ON d.barberId = b.barberId
+      AND d.tanggalLibur = ?
+     WHERE b.status = 'aktif'
+       AND d.dayOffId IS NULL`,
+    [targetDate],
   );
   const slots = getDailyTimeSlots();
   transaction(() => {
     for (const barber of activeBarbers) {
       for (const slot of slots) {
         run(
-          `INSERT INTO schedules (barberId, tanggalJadwal, jamMulai, jamSelesai, status)
+          `INSERT OR IGNORE INTO schedules (barberId, tanggalJadwal, jamMulai, jamSelesai, status)
            VALUES (?, ?, ?, ?, 'tersedia')`,
           [barber.barberId, targetDate, slot.startTime, slot.endTime],
         );
@@ -244,8 +248,130 @@ const ensureSchedulesForDate = (date = normalizeDate()) => {
   });
 };
 
+const ensureDemoBookings = () => {
+  const demoUser = getUserRowByIdentifier("user");
+  if (!demoUser) {
+    return;
+  }
+
+  const potongService = queryOne(
+    `SELECT * FROM services WHERE namaService = 'Potong Rambut' LIMIT 1`,
+  );
+  const fadeService = queryOne(
+    `SELECT * FROM services WHERE namaService = 'Fade Cream' LIMIT 1`,
+  );
+  if (!potongService || !fadeService) {
+    return;
+  }
+
+  const today = normalizeDate();
+  const tomorrow = addDays(today, 1);
+  const dayAfterTomorrow = addDays(today, 2);
+  const customerId = ensureCustomerForUser(demoUser);
+
+  const charlie = queryOne(
+    `SELECT * FROM barbers WHERE username = 'charlie' LIMIT 1`,
+  );
+  if (charlie) {
+    const existingDayOff = queryOne(
+      `SELECT dayOffId FROM barber_day_offs WHERE barberId = ? AND tanggalLibur = ? LIMIT 1`,
+      [charlie.barberId, tomorrow],
+    );
+    if (!existingDayOff) {
+      run(
+        `INSERT INTO barber_day_offs (barberId, tanggalLibur, reason)
+         VALUES (?, ?, ?)`,
+        [charlie.barberId, tomorrow, "Libur demo"],
+      );
+    }
+    run(
+      `UPDATE schedules SET status = 'libur', bookingId = NULL, updatedAt = CURRENT_TIMESTAMP
+       WHERE barberId = ? AND tanggalJadwal = ? AND bookingId IS NULL`,
+      [charlie.barberId, tomorrow],
+    );
+  }
+
+  ensureSchedulesForDate(tomorrow);
+  ensureSchedulesForDate(dayAfterTomorrow);
+
+  const demoBookings = [
+    {
+      barberUsername: "budi",
+      date: tomorrow,
+      time: "13:30",
+      service: potongService,
+      catatan: "Booking demo jam sibuk",
+    },
+    {
+      barberUsername: "ahmad",
+      date: dayAfterTomorrow,
+      time: "15:30",
+      service: fadeService,
+      catatan: "Slot demo terisi",
+    },
+  ];
+
+  for (const demoBooking of demoBookings) {
+    const barber = queryOne(
+      `SELECT * FROM barbers WHERE username = ? LIMIT 1`,
+      [demoBooking.barberUsername],
+    );
+    if (!barber) continue;
+
+    const alreadyBooked = queryOne(
+      `SELECT bookingId FROM bookings
+       WHERE barberId = ? AND tanggalBooking = ? AND jamBooking = ?
+       LIMIT 1`,
+      [barber.barberId, demoBooking.date, demoBooking.time],
+    );
+    if (alreadyBooked) continue;
+
+    const schedule = queryOne(
+      `SELECT * FROM schedules
+       WHERE barberId = ? AND tanggalJadwal = ? AND jamMulai = ? AND status = 'tersedia'
+       LIMIT 1`,
+      [barber.barberId, demoBooking.date, demoBooking.time],
+    );
+    if (!schedule) continue;
+
+    run(
+      `INSERT INTO bookings (
+        bookingCode, customerId, serviceId, userId, barberId, scheduleId,
+        tanggalBooking, jamBooking, nomorAntrian, statusBooking, jenisKedatangan,
+        catatan, totalHarga
+      ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, 1, 'menunggu', 'online', ?, ?)`,
+      [
+        customerId,
+        demoBooking.service.serviceId,
+        demoUser.userId,
+        barber.barberId,
+        schedule.scheduleId,
+        demoBooking.date,
+        demoBooking.time,
+        demoBooking.catatan,
+        Number(demoBooking.service.harga),
+      ],
+    );
+    const bookingId = queryOne(
+      `SELECT MAX(bookingId) AS id FROM bookings`,
+    )?.id;
+    if (bookingId) {
+      const bookingCode = `BK-${String(bookingId).padStart(4, "0")}`;
+      run(`UPDATE bookings SET bookingCode = ? WHERE bookingId = ?`, [
+        bookingCode,
+        bookingId,
+      ]);
+      run(
+        `UPDATE schedules SET status = 'penuh', bookingId = ?, updatedAt = CURRENT_TIMESTAMP WHERE scheduleId = ?`,
+        [bookingId, schedule.scheduleId],
+      );
+    }
+  }
+};
+
 ensureSchema();
 ensureSeeded();
+ensureDemoBookings();
 ensureSchedulesForDate();
 
 export { database, queryAll, queryOne, run, transaction, normalizeDate };
