@@ -54,38 +54,21 @@
           <span>⭐</span>
           <span
             class="font-[Manrope] text-[14px] font-semibold text-base-content"
-            >4.9</span
           >
+            4.9
+          </span>
         </div>
       </div>
+
       <div
         class="flex items-center gap-3 font-[Manrope] text-[14px] font-semibold text-base-content/70"
       >
-        <span class="flex items-center gap-1"
-          >📍</span
-          >1.2 km</span
-        >
+        <span class="flex items-center gap-1">📍 1.2 km</span>
         <span class="w-1 h-1 rounded-full bg-base-content/60"></span>
-        <span class="flex items-center gap-1 text-success"
-          >✅</span
-          >Buka</span
-        >
+        <span class="flex items-center gap-1 text-success">✅ Buka</span>
       </div>
     </div>
 
-    <!-- Active Bookings Badge -->
-    <template x-if="userBookings.length > 0">
-      <div
-        class="bg-warning/20 border border-warning/50 rounded-lg p-3 flex items-center gap-2"
-      >
-        ℹ️
-        <div>
-          <p class="font-semibold text-warning text-sm">
-            Anda hanya dapat memiliki 1 booking aktif. Batalkan booking lama sebelum membuat booking baru.
-          </p>
-        </div>
-      </div>
-    </template>
 
     <!-- Date Selection -->
     <div class="flex flex-col gap-3">
@@ -98,6 +81,7 @@
         <input
           x-model="selectedDate"
           :min="minBookingDate"
+          :max="maxBookingDate"
           type="date"
           class="input input-bordered w-full bg-base-100/70"
           @change="loadBookingData(selectedDate)"
@@ -291,11 +275,10 @@
       </div>
       <button
         @click="submitBooking()"
-        :disabled="!selectedService || !bookingTime || userBookings.length > 0"
+        :disabled="!selectedService || !bookingTime"
         class="btn btn-primary w-full mt-4"
       >
-        <span x-show="userBookings.length === 0">Konfirmasi Booking</span>
-        <span x-show="userBookings.length > 0">Booking Aktif Tersedia</span>
+        <span>Konfirmasi Booking</span>
       </button>
     </div>
   </main>
@@ -309,6 +292,11 @@
         currentPage: "booking",
         theme: localStorage.getItem("barbersync-theme") || "coffee",
         minBookingDate: new Date().toISOString().split("T")[0],
+        maxBookingDate: (() => {
+          const date = new Date();
+          date.setDate(date.getDate() + 7);
+          return date.toISOString().split("T")[0];
+        })(),
         services: [
           {
             serviceId: 1,
@@ -433,12 +421,6 @@
 
           if (!this.isLoggedIn) {
             this.message = "Silakan login terlebih dahulu";
-            this.messageType = "error";
-            return;
-          }
-
-          if (this.userBookings.length > 0) {
-            this.message = "Anda hanya dapat memiliki 1 booking aktif. Batalkan booking lama terlebih dahulu.";
             this.messageType = "error";
             return;
           }

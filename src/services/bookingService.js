@@ -109,9 +109,7 @@ export const createBooking = ({
   if (!user) {
     return { ok: false, message: "Pengguna tidak ditemukan" };
   }
-  if (getActiveBookingForUser(user.userId)) {
-    return { ok: false, message: "Anda hanya dapat memiliki 1 booking aktif." };
-  }
+  
 
   const service = queryOne(
     `SELECT * FROM services WHERE serviceId = ? AND isActive = 1 LIMIT 1`,
@@ -121,10 +119,22 @@ export const createBooking = ({
     return { ok: false, message: "Layanan tidak ditemukan" };
   }
 
-  const targetDate = normalizeDate(date);
+  const targetDate = normalizeDate(date); 
   const today = normalizeDate();
+
+  const maxBookingDateObj = new Date();
+  maxBookingDateObj.setDate(maxBookingDateObj.getDate() + 7);
+  const maxBookingDate = normalizeDate(maxBookingDateObj);
+
   if (targetDate < today) {
     return { ok: false, message: "Tanggal booking tidak boleh di masa lalu" };
+  }
+
+  if (targetDate > maxBookingDate) {
+    return {
+      ok: false,
+      message: "Tanggal booking maksimal hanya dapat dipilih sampai 7 hari ke depan",
+    };
   }
   if (!isValidScheduleTime(time)) {
     return { ok: false, message: "Jam booking tidak valid" };
