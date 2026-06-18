@@ -1,5 +1,5 @@
 <aside
-  class="hidden lg:flex flex-col w-72 h-screen p-4 bg-base-200/0 backdrop-blur-2xl border-r border-base-content/10 shadow-2xl"
+  class="hidden lg:flex flex-col w-72 h-screen p-4 bg-base-100 border-r border-base-content/10"
   x-data="{ user: null }"
   x-init="
     const u = window.BarberSyncStore?.getCurrentUser() || window.__authUser;
@@ -10,94 +10,128 @@
     });
   "
 >
-  <div
-    class="flex flex-col h-full rounded-[2rem] bg-base-100/20 backdrop-blur-2xl border border-base-content/10 p-4"
-  >
-    <!-- Brand + User Avatar -->
-    <div class="mb-6 px-2">
-      <h1 class="text-3xl font-bold tracking-tight text-base-content">
-        <span class="text-primary">Barber</span>Sync
-      </h1>
+  <div class="flex flex-col h-full rounded-[1.6rem] bg-base-200/95 border border-base-content/10 p-4 shadow-2xl">
+    <div class="mb-7 px-1">
+      <a href="/" class="inline-flex flex-col gap-1">
+        <span class="text-xs uppercase tracking-[0.28em] text-primary font-black">
+          BarberSync
+        </span>
+        <span class="text-2xl font-black tracking-tight text-base-content">
+          <span class="text-primary">Barber</span>Sync
+        </span>
+      </a>
+
       <template x-if="user">
-        <div class="flex items-center gap-3 mt-4 p-3 rounded-2xl bg-base-100/30 border border-base-content/10">
-          <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg" x-text="(user.nama || user.name || user.username || '?')[0]"></div>
+        <div class="flex items-center gap-3 mt-5 p-3 rounded-2xl bg-base-content/[0.035] border border-base-content/10">
+          <div
+            class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-center text-primary font-black text-sm"
+            x-text="(user.nama || user.name || user.username || '?').slice(0, 1).toUpperCase()"
+          ></div>
+
           <div class="min-w-0">
-            <p class="font-semibold text-sm truncate" x-text="user.nama || user.name || user.username"></p>
+            <p class="font-bold text-sm truncate" x-text="user.nama || user.name || user.username"></p>
             <p class="text-xs text-base-content/50 capitalize" x-text="user.role"></p>
           </div>
         </div>
       </template>
+
+      <template x-if="!user">
+        <div class="mt-5 p-3 rounded-2xl bg-base-content/[0.035] border border-base-content/10">
+          <p class="font-bold text-sm">Tamu BarberSync</p>
+          <p class="text-xs text-base-content/50 mt-1">Masuk untuk mulai booking.</p>
+        </div>
+      </template>
     </div>
 
-    <nav class="flex flex-col gap-2">
+    <nav class="flex flex-col gap-1.5">
       <a
         href="/"
-        class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300"
-        :class="'<%= currentPage %>' === 'index' ? 'bg-primary/10 text-primary font-medium' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5'"
+        class="bs-nav-item <%= (typeof currentPage !== 'undefined' && currentPage === 'index') ? 'is-active' : '' %>"
       >
-        🏠
+        <span class="bs-nav-mark">BR</span>
         <span>Beranda</span>
       </a>
 
       <a
         href="/booking"
-        class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300"
-        :class="'<%= currentPage %>' === 'booking' ? 'bg-primary/10 text-primary font-medium' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5'"
+        class="bs-nav-item <%= (typeof currentPage !== 'undefined' && currentPage === 'booking') ? 'is-active' : '' %>"
       >
-        📅
+        <span class="bs-nav-mark">BK</span>
         <span>Booking</span>
       </a>
 
       <a
         href="/status"
-        class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300"
-        :class="'<%= currentPage %>' === 'status' ? 'bg-primary/10 text-primary font-medium' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5'"
+        class="bs-nav-item <%= (typeof currentPage !== 'undefined' && currentPage === 'status') ? 'is-active' : '' %>"
       >
-        ⏳
+        <span class="bs-nav-mark">AN</span>
         <span>Antrian</span>
       </a>
 
       <a
         href="/about"
-        class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300"
-        :class="'<%= currentPage %>' === 'about' ? 'bg-primary/10 text-primary font-medium' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5'"
+        class="bs-nav-item <%= (typeof currentPage !== 'undefined' && currentPage === 'about') ? 'is-active' : '' %>"
       >
-        👤
+        <span class="bs-nav-mark">PR</span>
         <span>Profil</span>
       </a>
     </nav>
 
     <div class="flex-1"></div>
 
-    <div class="space-y-3">
-      <a
-        href="/dashboard"
-        class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300"
-        :class="'<%= currentPage %>' === 'dashboard' ? 'bg-primary/10 text-primary font-medium' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5'"
-      >
-        📊
-        <span>Dashboard</span>
-      </a>
+    <div class="space-y-4">
+      <div class="space-y-1.5">
+        <template x-if="user">
+          <a
+            href="/dashboard"
+            class="bs-nav-item <%= (typeof currentPage !== 'undefined' && currentPage === 'dashboard') ? 'is-active' : '' %>"
+          >
+            <span class="bs-nav-mark">DS</span>
+            <span>Dashboard</span>
+          </a>
+        </template>
 
-      <a
-        href="/admin"
-        class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300"
-        :class="'<%= currentPage %>' === 'admin-dashboard' ? 'bg-primary/10 text-primary font-medium' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5'"
-      >
-        🛠️
-        <span>Admin Panel</span>
-      </a>
+        <template x-if="user && user.role === 'admin'">
+          <a
+            href="/admin"
+            class="bs-nav-item"
+          >
+            <span class="bs-nav-mark">AD</span>
+            <span>Admin Panel</span>
+          </a>
+        </template>
+      </div>
 
-      <template x-if="!user">
-        <a href="/login" class="btn btn-primary w-full rounded-full shadow-lg">
-          🔑 Masuk
-        </a>
-      </template>
-      <template x-if="user">
-        <button @click="fetch('/api/auth/logout',{method:'POST'}).then(()=>{localStorage.removeItem('barbersync-token');localStorage.removeItem('barbersync-user');window.BarberSyncStore?.clearCurrentUser();window.location.href='/login'})" class="btn btn-ghost w-full rounded-full shadow-lg border border-base-content/10">
-          🚪 Keluar
-        </button>
-      </template>
+      <div class="rounded-2xl border border-base-content/10 bg-base-content/[0.025] p-3">
+        <p class="text-xs font-black uppercase tracking-[0.18em] text-base-content/45">
+          Akses Akun
+        </p>
+
+        <template x-if="!user">
+          <a href="/login" class="btn btn-primary w-full mt-3 rounded-xl">
+            Masuk
+          </a>
+        </template>
+
+        <template x-if="user">
+          <button
+            type="button"
+            @click="fetch('/api/auth/logout',{method:'POST'}).then(()=>{localStorage.removeItem('barbersync-token');localStorage.removeItem('barbersync-user');window.BarberSyncStore?.clearCurrentUser();window.location.href='/login'})"
+            class="btn btn-ghost w-full mt-3 rounded-xl border border-base-content/10"
+          >
+            Keluar
+          </button>
+        </template>
+      </div>
+
+      <div class="rounded-2xl border border-base-content/10 bg-base-content/[0.025] p-3">
+        <p class="text-xs font-bold text-base-content/70">
+          Mode pelanggan
+        </p>
+        <p class="mt-1 text-xs leading-relaxed text-base-content/45">
+          Gunakan halaman ini untuk booking, memantau antrian, dan melihat profil akun.
+        </p>
+      </div>
     </div>
   </div>
 </aside>

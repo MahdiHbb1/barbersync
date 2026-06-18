@@ -6,36 +6,114 @@
     typeof showLoginNav !== 'undefined' ? showLoginNav : defaultShowLoginNav;
 %>
 
-<!-- Header with back button, title, and utility controls -->
-<header class="bg-base-100/20 backdrop-blur-sm font-['Noto_Serif'] font-bold text-lg tracking-tight border-2 border-base-content/10 flex justify-between items-center w-full px-5 py-4 rounded-full z-40">
-  <div class="flex items-center gap-3">
-    <% if (typeof showBack !== 'undefined' && showBack) { %>
-      <button class="text-base-content hover:text-primary transition-colors" onclick="history.back()">
-        🔙
-      </button>
-    <% } %>
-    <% if (typeof pageTitle !== 'undefined') { %>
-      <span class="text-xl"><%= pageTitle %></span>
-    <% } else { %>
-      <span class="font-['Noto_Serif'] text-xl font-bold text-primary tracking-widest uppercase">BarberSync</span>
-    <% } %>
-  </div>
-  <div class="flex items-center gap-2">
-    <% if (showLoginNavValue) { %>
-      <a href="/login" class="btn btn-primary btn-xs sm:btn-sm rounded-full px-4">
-        🚪 Masuk
-      </a>
-    <% } %>
-    <!-- <select class="select select-bordered select-xs w-24 bg-base-200" x-model="theme" @change="setTheme(theme)">
-      <option value="coffee">Coffee</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-      <option value="business">Business</option>
-    </select> -->
-    <% if (typeof userAvatar !== 'undefined' && userAvatar) { %>
-      <button class="w-8 h-8 rounded-full overflow-hidden border border-base-300 bg-primary flex items-center justify-center text-sm font-bold text-primary-content">
-        <%= userAvatar %>
-      </button>
-    <% } %>
+<header
+  class="w-full z-40"
+  x-data="{
+    user: null,
+    syncUser() {
+      const u = window.BarberSyncStore?.getCurrentUser() || window.__authUser;
+      this.user = u?.username ? u : null;
+    },
+    logout() {
+      fetch('/api/auth/logout', { method: 'POST' })
+        .then(() => {
+          localStorage.removeItem('barbersync-token');
+          localStorage.removeItem('barbersync-user');
+          window.BarberSyncStore?.clearCurrentUser();
+          window.location.href = '/login';
+        });
+    }
+  }"
+  x-init="
+    syncUser();
+    window.addEventListener('barbersync-auth-ready', () => syncUser());
+  "
+>
+  <div class="flex items-center justify-between gap-4 rounded-[1.45rem] border border-base-content/10 bg-base-200/90 px-5 py-4 shadow-2xl">
+    <div class="flex min-w-0 items-center gap-3">
+      <% if (typeof showBack !== 'undefined' && showBack) { %>
+        <button
+          type="button"
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-base-content/10 bg-base-content/[0.035] text-base-content/70 transition hover:border-primary/40 hover:text-primary"
+          onclick="history.back()"
+          aria-label="Kembali"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+      <% } %>
+
+      <div class="min-w-0">
+        <% if (typeof pageTitle !== 'undefined') { %>
+          <p class="text-xs font-black uppercase tracking-[0.24em] text-primary/80">
+            BarberSync
+          </p>
+          <h1 class="truncate text-lg font-black tracking-tight text-base-content sm:text-xl">
+            <%= pageTitle %>
+          </h1>
+        <% } else { %>
+          <a href="/" class="inline-flex flex-col">
+            <span class="text-xs font-black uppercase tracking-[0.28em] text-primary">
+              BarberSync
+            </span>
+            <span class="text-lg font-black tracking-tight text-base-content">
+              Booking & Queue
+            </span>
+          </a>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <% if (showLoginNavValue) { %>
+        <template x-if="!user">
+          <a href="/login" class="btn btn-primary btn-sm rounded-xl px-5">
+            Masuk
+          </a>
+        </template>
+
+        <template x-if="user && user.role === 'admin'">
+          <a href="/admin" class="btn btn-primary btn-sm rounded-xl px-5">
+            Admin Panel
+          </a>
+        </template>
+
+        <template x-if="user && user.role !== 'admin'">
+          <a href="/dashboard" class="btn btn-primary btn-sm rounded-xl px-5">
+            Dashboard
+          </a>
+        </template>
+
+        <template x-if="user">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm rounded-xl border border-base-content/10 px-4"
+            @click="logout()"
+          >
+            Keluar
+          </button>
+        </template>
+      <% } %>
+
+      <template x-if="user">
+        <button
+          type="button"
+          class="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-primary/20 bg-primary/15 text-sm font-black text-primary"
+          aria-label="Profil pengguna"
+          x-text="(user.nama || user.name || user.username || '?').slice(0, 1).toUpperCase()"
+        ></button>
+      </template>
+
+      <% if (typeof userAvatar !== 'undefined' && userAvatar) { %>
+        <template x-if="!user">
+          <button
+            type="button"
+            class="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-primary/20 bg-primary/15 text-sm font-black text-primary"
+            aria-label="Profil pengguna"
+          >
+            <%= userAvatar %>
+          </button>
+        </template>
+      <% } %>
+    </div>
   </div>
 </header>

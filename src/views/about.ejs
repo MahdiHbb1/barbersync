@@ -1,293 +1,385 @@
-<div
-  class="flex-1 min-w-0 max-h-screen overflow-scroll"
+﻿<div
+  class="flex-1 min-w-0 max-h-screen overflow-y-scroll p-4"
   x-data="profileApp()"
   x-init="init()"
 >
-  <main class="flex-grow w-full max-w-5xl mx-auto px-5 py-6 space-y-6 pb-32">
+  <%- include("partials/header", { pageTitle: "Profil Akun", showBack: false }) %>
+
+  <style>
+    .profile-shell {
+      max-width: 90rem;
+      margin-inline: auto;
+    }
+
+    .profile-kicker {
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+    }
+
+    .profile-title {
+      color: var(--bs-text, #f2eee8);
+      font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: -0.055em;
+    }
+
+    .profile-serif {
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .profile-copy {
+      color: var(--bs-muted, #a9a099);
+      line-height: 1.7;
+    }
+
+    .profile-card {
+      border: 1px solid var(--bs-border, rgba(235, 226, 214, 0.12));
+      background:
+        var(--bs-sheen, linear-gradient(180deg, rgba(255, 255, 255, 0.022), rgba(255, 255, 255, 0.006))),
+        var(--bs-elev-1, rgba(255, 255, 255, 0.012));
+      box-shadow: var(--bs-shadow-soft, 0 18px 48px rgba(0, 0, 0, 0.12));
+    }
+
+    .profile-soft {
+      border: 1px solid var(--bs-border, rgba(235, 226, 214, 0.1));
+      background: var(--bs-elev-2, rgba(255, 255, 255, 0.018));
+    }
+
+    .profile-mark {
+      display: inline-flex;
+      width: 2.65rem;
+      height: 2.65rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.95rem;
+      border: 1px solid var(--bs-border-strong, rgba(214, 160, 74, 0.24));
+      background: var(--bs-tint-primary, rgba(214, 160, 74, 0.12));
+      color: var(--color-primary, var(--bs-gold, #d6a04a));
+      font-size: 0.8rem;
+      font-weight: 950;
+      letter-spacing: 0.04em;
+    }
+
+    .profile-avatar {
+      display: inline-flex;
+      width: 5rem;
+      height: 5rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1.45rem;
+      border: 1px solid var(--bs-border-strong, rgba(214, 160, 74, 0.26));
+      background: var(--bs-tint-primary, rgba(214, 160, 74, 0.14));
+      color: var(--color-primary, var(--bs-gold, #d6a04a));
+      font-size: 2rem;
+      font-weight: 950;
+    }
+
+    .profile-action {
+      border: 1px solid var(--bs-border, rgba(235, 226, 214, 0.1));
+      background: var(--bs-elev-2, rgba(255, 255, 255, 0.018));
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .profile-action:hover {
+      border-color: var(--bs-border-strong, rgba(214, 160, 74, 0.34));
+      background: var(--bs-tint-primary, rgba(214, 160, 74, 0.035));
+      transform: translateY(-1px);
+    }
+
+    .profile-input {
+      min-height: 2.85rem;
+      border: 1px solid var(--bs-border, rgba(235, 226, 214, 0.14));
+      border-radius: 0.9rem;
+      background: color-mix(in oklab, var(--color-base-content) 4%, var(--color-base-100));
+      color: var(--bs-text, #f2eee8);
+      padding-inline: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .profile-input:focus {
+      outline: 2px solid color-mix(in oklab, var(--color-primary) 22%, transparent);
+      border-color: var(--bs-border-strong, rgba(214, 160, 74, 0.42));
+    }
+
+    .profile-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.95rem;
+      border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+    }
+
+    .profile-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+  </style>
+
+  <main class="profile-shell px-4 sm:px-5 lg:px-8 py-6 lg:py-10 pb-32 space-y-6">
     <template x-if="!isLoggedIn">
-      <section
-        class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-8 border-2 border-base-content/10 text-center"
-      >
-        <div class="text-4xl mb-3">🔒</div>
-        <h2 class="font-serif text-2xl font-semibold text-base-content">
-          Belum Login
+      <section class="profile-card rounded-[1.65rem] p-8 lg:p-12 text-center">
+        <span class="profile-mark mx-auto">IN</span>
+
+        <h2 class="profile-serif mt-5 text-3xl font-black text-base-content">
+          Login diperlukan.
         </h2>
-        <p class="text-sm text-base-content/70 mt-2">
-          Silakan masuk terlebih dahulu untuk melihat informasi profil Anda.
+
+        <p class="profile-copy mt-3 max-w-lg mx-auto">
+          Silakan masuk terlebih dahulu untuk melihat informasi profil dan pengaturan akun Anda.
         </p>
-        <a href="/login" class="btn btn-primary mt-5">Masuk ke Akun</a>
+
+        <a href="/login" class="btn btn-primary rounded-xl mt-6">
+          Masuk ke Akun
+        </a>
       </section>
     </template>
 
     <div x-show="isLoggedIn" class="space-y-6" x-cloak>
-      <!-- Profile Header -->
-      <section
-        class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10 text-center"
-      >
-        <div
-          class="w-20 h-20 mx-auto rounded-full bg-primary flex items-center justify-center text-3xl font-bold text-primary-content mb-4"
-        >
-          <span x-text="userInitial"></span>
-        </div>
-        <h2
-          class="font-serif text-2xl font-semibold text-base-content"
-          x-text="user.nama || 'Pengguna'"
-        ></h2>
-        <p
-          class="text-base-content/70 text-sm mt-1"
-          x-text="user.email || 'email@example.com'"
-        ></p>
-        <p
-          class="text-base-content/70 text-sm"
-          x-text="user.phone || 'Nomor telepon tidak terdaftar'"
-        ></p>
-      </section>
+      <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6">
+        <div class="profile-card rounded-[1.65rem] p-6 sm:p-8 lg:p-10">
+          <div class="flex flex-col lg:flex-row lg:items-center gap-6">
+            <div class="profile-avatar shrink-0">
+              <span x-text="userInitial"></span>
+            </div>
 
-      <!-- Dashboard Entry -->
-      <section>
-        <a
-          :href="dashboardRoute"
-          class="bg-primary/10 border border-primary/30 rounded-2xl p-6 flex items-center justify-between gap-4 hover:border-primary transition-colors"
-        >
-          <div>
-            <p class="text-sm font-semibold text-primary">Akses Cepat</p>
-            <h3
-              class="font-serif text-xl font-semibold text-base-content mt-1"
-              x-text="dashboardLabel"
-            ></h3>
-            <p class="text-xs text-base-content/70 mt-1">
-              Masuk ke area yang sesuai dengan akun Anda.
-            </p>
+            <div class="min-w-0">
+              <p class="profile-kicker">Profil Pelanggan</p>
+
+              <h1
+                class="profile-title profile-serif mt-4"
+                x-text="user.nama || user.name || user.username || 'Pengguna'"
+              ></h1>
+
+              <p class="profile-copy mt-4 max-w-2xl">
+                Kelola informasi akun, preferensi tampilan, akses dashboard, dan keamanan dasar akun BarberSync.
+              </p>
+
+              <div class="mt-6 flex flex-col sm:flex-row gap-3">
+                <button type="button" class="btn btn-primary rounded-xl px-6" @click="openProfileModal()">
+                  Edit Profil
+                </button>
+
+                <button type="button" class="btn btn-ghost rounded-xl border border-base-content/10 px-6" @click="openPasswordModal()">
+                  Ubah Kata Sandi
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="text-3xl">↗️</div>
-        </a>
-      </section>
-
-      <!-- Account Settings -->
-      <section class="space-y-4">
-        <h3 class="font-serif text-xl font-semibold text-base-content">
-          Pengaturan Akun
-        </h3>
-
-        <div
-          class="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0"
-        >
-          <button
-            type="button"
-            @click="openProfileModal()"
-            class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10 flex items-center justify-between hover:border-primary transition-colors"
-          >
-            <div class="flex items-center gap-3">
-              ✏️
-              <div>
-                <p class="font-semibold text-base-content">Edit Profil</p>
-                <p class="text-xs text-base-content/70">
-                  Ubah informasi pribadi Anda
-                </p>
-              </div>
-            </div>
-            ->
-          </button>
-
-          <button
-            type="button"
-            @click="openPasswordModal()"
-            class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10 flex items-center justify-between hover:border-primary transition-colors"
-          >
-            <div class="flex items-center gap-3">
-              🔒
-              <div>
-                <p class="font-semibold text-base-content">Ubah Kata Sandi</p>
-                <p class="text-xs text-base-content/70">
-                  Perbarui kata sandi akun Anda
-                </p>
-              </div>
-            </div>
-            ->
-          </button>
-
-          <a
-            href="#"
-            class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10 flex items-center justify-between hover:border-primary transition-colors"
-          >
-            <div class="flex items-center gap-3">
-              🔔
-              <div>
-                <p class="font-semibold text-base-content">Notifikasi</p>
-                <p class="text-xs text-base-content/70">
-                  Atur preferensi notifikasi
-                </p>
-              </div>
-            </div>
-            ->
-          </a>
         </div>
+
+        <aside class="profile-card rounded-[1.65rem] p-6">
+          <p class="profile-kicker">Informasi Akun</p>
+
+          <div class="mt-5">
+            <div class="profile-row">
+              <span class="text-base-content/60">Email</span>
+              <span class="font-black text-base-content text-right" x-text="user.email || '-'"></span>
+            </div>
+
+            <div class="profile-row">
+              <span class="text-base-content/60">Telepon</span>
+              <span class="font-black text-base-content text-right" x-text="user.phone || 'Belum terdaftar'"></span>
+            </div>
+
+            <div class="profile-row">
+              <span class="text-base-content/60">Role</span>
+              <span class="font-black text-primary capitalize" x-text="user.role || '-'"></span>
+            </div>
+          </div>
+        </aside>
       </section>
 
-      <!-- Preferences -->
-      <section class="space-y-4">
-        <h3 class="font-serif text-xl font-semibold text-base-content">
-          Preferensi
-        </h3>
+      <section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] gap-6">
+        <div class="profile-card rounded-[1.65rem] p-5 lg:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+              <p class="profile-kicker">Akses Cepat</p>
+              <h2 class="profile-serif mt-2 text-3xl font-black text-base-content">
+                Area akun Anda
+              </h2>
+            </div>
 
-        <div
-          class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10"
-        >
-          <div class="flex items-center justify-between mb-3">
-            <label class="font-semibold">Tema</label>
-            <select
-              x-model="theme"
-              @change="setTheme(theme)"
-              class="select select-sm select-bordered bg-base-100 w-32"
+            <a :href="dashboardRoute" class="btn btn-primary rounded-xl px-5">
+              <span x-text="dashboardLabel"></span>
+            </a>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button
+              type="button"
+              @click="openProfileModal()"
+              class="profile-action rounded-2xl p-5 text-left"
             >
-              <option value="coffee">Coffee</option>
-              <option value="pastel">Pastel</option>
-              <option value="dark">Dark</option>
-              <option value="business">Business</option>
-              <option value="cupcake">Cupcake</option>
-            </select>
+              <span class="profile-mark">EP</span>
+              <h3 class="mt-4 font-black text-base-content">Edit Profil</h3>
+              <p class="profile-copy mt-2 text-sm">Ubah nama, email, dan nomor telepon akun.</p>
+            </button>
+
+            <button
+              type="button"
+              @click="openPasswordModal()"
+              class="profile-action rounded-2xl p-5 text-left"
+            >
+              <span class="profile-mark">KS</span>
+              <h3 class="mt-4 font-black text-base-content">Kata Sandi</h3>
+              <p class="profile-copy mt-2 text-sm">Perbarui kata sandi akun Anda.</p>
+            </button>
+
+            <a
+              href="/status"
+              class="profile-action rounded-2xl p-5 text-left"
+            >
+              <span class="profile-mark">AN</span>
+              <h3 class="mt-4 font-black text-base-content">Status Antrian</h3>
+              <p class="profile-copy mt-2 text-sm">Pantau booking dan posisi antrian aktif.</p>
+            </a>
           </div>
         </div>
 
-        <div
-          class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10"
-        >
-          <div class="flex items-center justify-between">
-            <label class="font-semibold">Notifikasi Push</label>
-            <input
-              type="checkbox"
-              class="toggle toggle-primary"
-              x-model="pushNotifications"
-            />
+        <aside class="profile-card rounded-[1.65rem] p-6">
+          <p class="profile-kicker">Preferensi</p>
+
+          <div class="mt-5 space-y-4">
+            <div class="profile-soft rounded-2xl p-4">
+              <label class="block text-sm font-black text-base-content">Tema</label>
+              <select
+                x-model="theme"
+                @change="setTheme(theme)"
+                class="profile-input mt-3 w-full"
+              >
+                <option value="coffee">Coffee</option>
+                <option value="pastel">Pastel</option>
+                <option value="dark">Dark</option>
+                <option value="business">Business</option>
+                <option value="cupcake">Cupcake</option>
+              </select>
+            </div>
+
+            <div class="profile-soft rounded-2xl p-4">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <p class="text-sm font-black text-base-content">Notifikasi Push</p>
+                  <p class="profile-copy mt-1 text-xs">Aktifkan pengingat status booking.</p>
+                </div>
+
+                <input
+                  type="checkbox"
+                  class="toggle toggle-primary"
+                  x-model="pushNotifications"
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        </aside>
       </section>
 
-      <!-- Support -->
-      <section class="space-y-4">
-        <h3 class="font-serif text-xl font-semibold text-base-content">
-          Bantuan & Dukungan
-        </h3>
+      <section class="profile-card rounded-[1.65rem] p-5 lg:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <p class="profile-kicker">Bantuan</p>
+            <h2 class="profile-serif mt-2 text-3xl font-black text-base-content">
+              Bantuan dan dukungan
+            </h2>
+          </div>
 
-        <div
-          class="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0"
-        >
-          <a
-            href="#"
-            class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10 flex items-center justify-between hover:border-primary transition-colors"
-          >
-            <div class="flex items-center gap-3">
-              ❓
-              <div>
-                <p class="font-semibold text-base-content">Pusat Bantuan</p>
-                <p class="text-xs text-base-content/70">
-                  FAQ dan panduan penggunaan
-                </p>
-              </div>
-            </div>
-            ➡️
+          <button @click="logout()" class="btn btn-ghost rounded-xl border border-error/30 text-error px-5">
+            Keluar dari Akun
+          </button>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <a href="#" class="profile-action rounded-2xl p-5 text-left">
+            <span class="profile-mark">FAQ</span>
+            <h3 class="mt-4 font-black text-base-content">Pusat Bantuan</h3>
+            <p class="profile-copy mt-2 text-sm">Lihat panduan penggunaan dan pertanyaan umum.</p>
           </a>
 
           <a
-            href="#"
-            class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10 flex items-center justify-between hover:border-primary transition-colors"
+            href="https://wa.me/6282147094369?text=Halo%20admin%20BarberSync%2C%20saya%20ingin%20bertanya%20tentang%20layanan%20booking."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="profile-action block rounded-2xl p-5 text-left cursor-pointer"
           >
-            <div class="flex items-center gap-3">
-              📧
-              <div>
-                <p class="font-semibold text-base-content">Hubungi Kami</p>
-                <p class="text-xs text-base-content/70">
-                  support@barbersync.com
-                </p>
-              </div>
-            </div>
-            ➡️
+            <span class="profile-mark">WA</span>
+            <h3 class="mt-4 font-black text-base-content">Hubungi Kami</h3>
+            <p class="profile-copy mt-2 text-sm">
+              Hubungi admin BarberSync melalui WhatsApp.
+            </p>
           </a>
         </div>
       </section>
 
-      <!-- Logout Button -->
-      <button @click="logout()" class="btn btn-outline btn-error w-full">
-        🚪 Keluar dari Akun
-      </button>
-
-      <!-- Edit Profile Modal -->
-      <template x-if="showProfileModal">
-        <div
-          class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-        >
+      <template x-if="message">
+        <div class="toast toast-top toast-end z-50">
           <div
-            class="w-full max-w-lg rounded-2xl border-2 border-base-content/10 bg-base-100 p-6 shadow-2xl"
-          >
+            class="alert rounded-2xl"
+            :class="messageType === 'error' ? 'alert-error' : 'alert-success'"
+            x-text="message"
+            @click="message = null"
+          ></div>
+        </div>
+      </template>
+
+      <template x-if="showProfileModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div class="profile-card w-full max-w-lg rounded-[1.5rem] p-6 shadow-2xl">
             <div class="flex items-start justify-between gap-4 mb-5">
               <div>
-                <p
-                  class="text-xs uppercase tracking-[0.35em] text-primary font-semibold"
-                >
-                  Profil
-                </p>
-                <h3
-                  class="font-serif text-2xl font-semibold text-base-content mt-1"
-                >
+                <p class="profile-kicker">Profil</p>
+                <h3 class="profile-serif mt-2 text-3xl font-black text-base-content">
                   Edit Profil
                 </h3>
               </div>
+
               <button
                 type="button"
-                class="btn btn-ghost btn-sm"
+                class="btn btn-ghost btn-sm rounded-xl"
                 @click="closeModals()"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
             <form class="space-y-4" @submit.prevent="saveProfile()">
               <div>
-                <label class="label"
-                  ><span class="label-text font-semibold"
-                    >Nama Lengkap</span
-                  ></label
-                >
+                <label class="block text-sm font-black text-base-content mb-2">Nama Lengkap</label>
                 <input
                   x-model="profileForm.name"
                   type="text"
-                  class="input input-bordered w-full bg-base-100"
+                  class="profile-input w-full"
                   required
-                />
-              </div>
-              <div>
-                <label class="label"
-                  ><span class="label-text font-semibold">Email</span></label
-                >
-                <input
-                  x-model="profileForm.email"
-                  type="email"
-                  class="input input-bordered w-full bg-base-100"
-                  required
-                />
-              </div>
-              <div>
-                <label class="label"
-                  ><span class="label-text font-semibold"
-                    >Nomor Telepon</span
-                  ></label
-                >
-                <input
-                  x-model="profileForm.phone"
-                  type="text"
-                  class="input input-bordered w-full bg-base-100"
                 />
               </div>
 
-              <div class="flex gap-3 justify-end pt-2">
-                <button
-                  type="button"
-                  class="btn btn-ghost"
-                  @click="closeModals()"
-                >
+              <div>
+                <label class="block text-sm font-black text-base-content mb-2">Email</label>
+                <input
+                  x-model="profileForm.email"
+                  type="email"
+                  class="profile-input w-full"
+                  required
+                />
+              </div>
+
+              <div>
+                <label class="block text-sm font-black text-base-content mb-2">Nomor Telepon</label>
+                <input
+                  x-model="profileForm.phone"
+                  type="text"
+                  class="profile-input w-full"
+                />
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3 sm:justify-end pt-2">
+                <button type="button" class="btn btn-ghost rounded-xl" @click="closeModals()">
                   Batal
                 </button>
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary rounded-xl">
                   Simpan Perubahan
                 </button>
               </div>
@@ -296,86 +388,62 @@
         </div>
       </template>
 
-      <!-- Change Password Modal -->
       <template x-if="showPasswordModal">
-        <div
-          class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
-        >
-          <div
-            class="w-full max-w-lg rounded-2xl border-2 border-base-content/10 bg-base-100 p-6 shadow-2xl"
-          >
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div class="profile-card w-full max-w-lg rounded-[1.5rem] p-6 shadow-2xl">
             <div class="flex items-start justify-between gap-4 mb-5">
               <div>
-                <p
-                  class="text-xs uppercase tracking-[0.35em] text-primary font-semibold"
-                >
-                  Keamanan
-                </p>
-                <h3
-                  class="font-serif text-2xl font-semibold text-base-content mt-1"
-                >
+                <p class="profile-kicker">Keamanan</p>
+                <h3 class="profile-serif mt-2 text-3xl font-black text-base-content">
                   Ubah Kata Sandi
                 </h3>
               </div>
+
               <button
                 type="button"
-                class="btn btn-ghost btn-sm"
+                class="btn btn-ghost btn-sm rounded-xl"
                 @click="closeModals()"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
             <form class="space-y-4" @submit.prevent="savePassword()">
               <div>
-                <label class="label"
-                  ><span class="label-text font-semibold"
-                    >Kata Sandi Saat Ini</span
-                  ></label
-                >
+                <label class="block text-sm font-black text-base-content mb-2">Kata Sandi Saat Ini</label>
                 <input
                   x-model="passwordForm.currentPassword"
                   type="password"
-                  class="input input-bordered w-full bg-base-100"
-                  required
-                />
-              </div>
-              <div>
-                <label class="label"
-                  ><span class="label-text font-semibold"
-                    >Kata Sandi Baru</span
-                  ></label
-                >
-                <input
-                  x-model="passwordForm.newPassword"
-                  type="password"
-                  class="input input-bordered w-full bg-base-100"
-                  required
-                />
-              </div>
-              <div>
-                <label class="label"
-                  ><span class="label-text font-semibold"
-                    >Konfirmasi Kata Sandi Baru</span
-                  ></label
-                >
-                <input
-                  x-model="passwordForm.confirmPassword"
-                  type="password"
-                  class="input input-bordered w-full bg-base-100"
+                  class="profile-input w-full"
                   required
                 />
               </div>
 
-              <div class="flex gap-3 justify-end pt-2">
-                <button
-                  type="button"
-                  class="btn btn-ghost"
-                  @click="closeModals()"
-                >
+              <div>
+                <label class="block text-sm font-black text-base-content mb-2">Kata Sandi Baru</label>
+                <input
+                  x-model="passwordForm.newPassword"
+                  type="password"
+                  class="profile-input w-full"
+                  required
+                />
+              </div>
+
+              <div>
+                <label class="block text-sm font-black text-base-content mb-2">Konfirmasi Kata Sandi Baru</label>
+                <input
+                  x-model="passwordForm.confirmPassword"
+                  type="password"
+                  class="profile-input w-full"
+                  required
+                />
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3 sm:justify-end pt-2">
+                <button type="button" class="btn btn-ghost rounded-xl" @click="closeModals()">
                   Batal
                 </button>
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary rounded-xl">
                   Simpan Kata Sandi
                 </button>
               </div>
@@ -423,10 +491,8 @@
         },
 
         get userInitial() {
-          if (this.user.nama) {
-            return this.user.nama.charAt(0).toUpperCase();
-          }
-          return "U";
+          const name = this.user.nama || this.user.name || this.user.username || "U";
+          return String(name).charAt(0).toUpperCase();
         },
 
         setTheme(value) {
@@ -438,7 +504,7 @@
         logout() {
           if (confirm("Yakin ingin keluar?")) {
             fetch("/api/auth/logout", { method: "POST" }).then(() => {
-              window.BarberSyncStore.clearCurrentUser();
+              window.BarberSyncStore?.clearCurrentUser();
               localStorage.removeItem("barbersync-token");
               localStorage.removeItem("barbersync-user");
               window.location.href = "/login";
@@ -469,27 +535,43 @@
           this.showPasswordModal = false;
         },
 
-        saveProfile() {
-          const result = window.BarberSyncStore.updateProfile(this.user.email, {
-            name: this.profileForm.name,
-            nama: this.profileForm.name,
-            email: this.profileForm.email,
-            phone: this.profileForm.phone,
-          });
+        async saveProfile() {
+          try {
+            const res = await fetch("/api/users/me", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: this.profileForm.name,
+                email: this.profileForm.email,
+                phone: this.profileForm.phone,
+              }),
+            });
+            const result = await res.json();
+            if (!res.ok || !result.ok) {
+              this.message = result.message || "Gagal memperbarui profil";
+              this.messageType = "error";
+              return;
+            }
 
-          if (!result.ok) {
-            this.message = result.message;
+            this.user = result.user;
+            try {
+              window.BarberSyncStore?.setCurrentUser?.(result.user);
+              localStorage.setItem(
+                "barbersync-user",
+                JSON.stringify(result.user),
+              );
+            } catch (e) {}
+
+            this.message = "Profil berhasil diperbarui";
+            this.messageType = "success";
+            this.showProfileModal = false;
+          } catch (e) {
+            this.message = "Terjadi kesalahan jaringan";
             this.messageType = "error";
-            return;
           }
-
-          this.user = result.user;
-          this.message = "Profil berhasil diperbarui";
-          this.messageType = "success";
-          this.showProfileModal = false;
         },
 
-        savePassword() {
+        async savePassword() {
           if (
             this.passwordForm.newPassword !== this.passwordForm.confirmPassword
           ) {
@@ -498,43 +580,53 @@
             return;
           }
 
-          const result = window.BarberSyncStore.changePassword(
-            this.user.email,
-            this.passwordForm.currentPassword,
-            this.passwordForm.newPassword,
-          );
+          try {
+            const res = await fetch("/api/users/me/password", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                currentPassword: this.passwordForm.currentPassword,
+                newPassword: this.passwordForm.newPassword,
+              }),
+            });
+            const result = await res.json();
+            if (!res.ok || !result.ok) {
+              this.message = result.message || "Gagal memperbarui kata sandi";
+              this.messageType = "error";
+              return;
+            }
 
-          if (!result.ok) {
-            this.message = result.message;
+            this.message = "Kata sandi berhasil diperbarui";
+            this.messageType = "success";
+            this.showPasswordModal = false;
+          } catch (e) {
+            this.message = "Terjadi kesalahan jaringan";
             this.messageType = "error";
-            return;
           }
-
-          this.message = "Kata sandi berhasil diperbarui";
-          this.messageType = "success";
-          this.showPasswordModal = false;
         },
 
         init() {
           this.setTheme(this.theme);
 
           try {
-            const stored = window.BarberSyncStore.getCurrentUser();
+            const stored = window.BarberSyncStore?.getCurrentUser();
             if (stored && stored.username) {
               this.user = stored;
             }
           } catch (e) {}
 
-          this.unsubStore = window.BarberSyncStore.subscribe((key) => {
-            if (
-              !key ||
-              key === "barbersync-user" ||
-              key === "barbersync-users"
-            ) {
-              const stored = window.BarberSyncStore.getCurrentUser();
-              this.user = stored && stored.username ? stored : {};
-            }
-          });
+          try {
+            this.unsubStore = window.BarberSyncStore?.subscribe((key) => {
+              if (
+                !key ||
+                key === "barbersync-user" ||
+                key === "barbersync-users"
+              ) {
+                const stored = window.BarberSyncStore.getCurrentUser();
+                this.user = stored && stored.username ? stored : {};
+              }
+            });
+          } catch (e) {}
         },
       };
     }

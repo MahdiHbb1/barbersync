@@ -1,52 +1,52 @@
-<div class="lg:flex lg:min-h-screen" x-data="loginApp()" x-init="init()">
-  <div class="flex-1 min-w-0 flex flex-col gap-6 px-4 py-4">
-    <%- include('partials/header', { showBack: true, pageTitle: 'Masuk', showLoginNav: false }) %>
-    <div class="flex-1 min-w-0 flex items-center justify-center py-8">
-    <div class="w-full max-w-md">
-      <!-- Login Card -->
-      <div
-        class="bg-base-100/30 backdrop-blur-sm rounded-2xl p-8 border-2 border-base-content/10 space-y-6"
-      >
-        <div class="text-center">
-          <h1 class="font-['Noto_Serif'] text-3xl font-bold text-primary mb-2">
-            BarberSync
-          </h1>
-          <p class="text-base-content/70">Masuk ke akun Anda</p>
-        </div>
+<div class="bs-auth-page" x-data="loginApp()" x-init="init()">
+  <div class="bs-auth-shell">
+    <section class="bs-auth-form">
+      <div class="bs-auth-panel">
+        <a href="/" class="inline-flex items-center gap-2 text-sm bs-muted hover:text-primary transition-colors">
+          <span aria-hidden="true">&lt;-</span>
+          <span>Kembali ke Beranda</span>
+        </a>
 
-        <!-- Form -->
-        <form @submit.prevent="handleLogin" class="space-y-4">
+        <p class="bs-auth-brand mt-8">BarberSync</p>
+        <h1 class="bs-auth-title">Masuk ke ruang kerja barbershop Anda</h1>
+        <p class="bs-auth-copy">
+          Akses dashboard, booking, dan antrian harian dengan akun yang sudah terdaftar.
+        </p>
+
+        <form @submit.prevent="handleLogin" class="bs-auth-card">
           <div>
-            <label class="label">
-              <span class="label-text font-semibold">Username atau Email</span>
+            <label class="label px-0">
+              <span class="label-text font-semibold text-base-content">Username atau email</span>
             </label>
             <input
               x-model="identifier"
               type="text"
-              class="input input-bordered w-full bg-base-100"
-              placeholder="contoh@email.com"
+              class="input input-bordered w-full"
+              placeholder="admin atau user@email.com"
+              autocomplete="username"
               required
             />
           </div>
 
           <div>
-            <label class="label">
-              <span class="label-text font-semibold">Kata Sandi</span>
-              <a href="/forgot-password" class="label-text-alt link link-hover text-primary">
+            <label class="label px-0">
+              <span class="label-text font-semibold text-base-content">Kata sandi</span>
+              <a href="/forgot-password" class="label-text-alt bs-auth-link">
                 Lupa kata sandi?
               </a>
             </label>
             <input
               x-model="password"
               type="password"
-              class="input input-bordered w-full bg-base-100"
-              placeholder="••••••••"
+              class="input input-bordered w-full"
+              placeholder="Masukkan kata sandi"
+              autocomplete="current-password"
               required
             />
           </div>
 
-          <button type="submit" class="btn btn-primary w-full">
-            <span x-show="!loading">Masuk</span>
+          <button type="submit" class="btn btn-primary w-full mt-2">
+            <span x-show="!loading">Masuk ke BarberSync</span>
             <span
               x-show="loading"
               class="loading loading-spinner loading-sm"
@@ -54,50 +54,64 @@
           </button>
         </form>
 
-        <!-- Divider -->
-        <div class="divider">atau</div>
-
-        <!-- Social Login (Demo) -->
-        <div class="space-y-2">
-          <button class="btn btn-outline w-full">
-            📧 Lanjutkan dengan Google
-          </button>
-        </div>
-
-        <!-- Sign Up Link -->
-        <p class="text-center text-sm text-base-content/70">
+        <p class="mt-6 text-sm bs-muted">
           Belum punya akun?
-          <a href="/register" class="link link-primary font-semibold"
-            >Daftar di sini</a
-          >
+          <a href="/register" class="bs-auth-link">Daftar akun pelanggan</a>
         </p>
-      </div>
 
-      <!-- Info Box -->
-      <div
-        class="mt-6 bg-base-100/30 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10 text-center"
-      >
-        <p class="text-sm text-primary font-semibold">Demo Account</p>
-        <p class="text-xs text-primary/80 mt-1">
-          Admin: <%= demoUsers[0].username %> | <%= demoUsers[0].password %>
-        </p>
-        <p class="text-xs text-primary/80 mt-1">
-          User: <%= demoUsers[1].username %> | <%= demoUsers[1].password %>
-        </p>
-      </div>
-
-      <!-- Messages -->
-      <template x-if="message">
-        <div
-          class="alert mt-4"
-          :class="messageType === 'error' ? 'alert-error' : 'alert-success'"
-        >
-          <p x-text="message"></p>
+        <% if (demoMode && Array.isArray(demoUsers) && demoUsers.length >= 2) { %>
+        <div class="bs-auth-demo bs-card">
+          <p class="text-sm font-semibold text-base-content">Akun demo</p>
+          <p class="text-xs mt-2">
+            Admin: <span class="bs-gold"><%= demoUsers[0].username %></span>
+          </p>
+          <p class="text-xs mt-1">
+            User: <span class="bs-gold"><%= demoUsers[1].username %></span>
+          </p>
+          <p class="text-xs mt-2 opacity-70">
+            Kata sandi demo tersedia di file <code>.env</code> / <code>.env.example</code>.
+          </p>
         </div>
-      </template>
-    </div>
+        <% } %>
+
+        <template x-if="message">
+          <div
+            class="alert mt-4"
+            :class="messageType === 'error' ? 'alert-error' : 'alert-success'"
+          >
+            <p x-text="message"></p>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <aside class="bs-auth-aside">
+      <div class="relative z-10">
+        <p class="bs-auth-brand">Manajemen operasional</p>
+        <h2 class="mt-5 max-w-xl text-4xl font-bold leading-tight text-base-content">
+          Satu panel untuk booking, antrian, dan performa layanan.
+        </h2>
+        <p class="mt-4 max-w-lg bs-muted">
+          Dibuat untuk barbershop yang ingin alur kerja lebih rapi, pelayanan lebih terukur, dan keputusan harian lebih cepat.
+        </p>
+      </div>
+
+      <div class="bs-auth-stat-grid">
+        <div class="bs-auth-stat">
+          <p class="text-2xl font-bold bs-gold">Live</p>
+          <p class="mt-1 text-xs bs-muted">Antrian</p>
+        </div>
+        <div class="bs-auth-stat">
+          <p class="text-2xl font-bold bs-gold">7 Hari</p>
+          <p class="mt-1 text-xs bs-muted">Jadwal booking</p>
+        </div>
+        <div class="bs-auth-stat">
+          <p class="text-2xl font-bold bs-gold">Admin</p>
+          <p class="mt-1 text-xs bs-muted">Kontrol panel</p>
+        </div>
+      </div>
+    </aside>
   </div>
-  <%- include('partials/bottomNavbar') %>
 </div>
 
 <script>
@@ -134,13 +148,12 @@
             return payload;
           })
           .then((result) => {
-            localStorage.setItem("barbersync-token", result.token);
             localStorage.setItem("barbersync-user", JSON.stringify(result.user));
             if (window.BarberSyncStore?.setCurrentUser) {
               window.BarberSyncStore.setCurrentUser(result.user);
             }
 
-            this.message = "Login berhasil! Mengalihkan...";
+            this.message = "Login berhasil. Mengalihkan...";
             this.messageType = "success";
 
             setTimeout(() => {

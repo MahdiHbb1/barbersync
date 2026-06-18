@@ -1,59 +1,352 @@
-<section class="space-y-6">
-  <div class="space-y-2">
-    <p class="text-xs uppercase tracking-[0.35em] text-primary font-semibold">Payroll</p>
-    <h2 class="text-3xl lg:text-4xl font-bold">Gaji Barber</h2>
-    <p class="text-base-content/70 max-w-3xl">Lihat ringkasan komisi, bonus, potongan, dan payout bersih untuk setiap barber.</p>
-  </div>
+<%
+  const salaryList = typeof salaries !== "undefined" && Array.isArray(salaries)
+    ? salaries
+    : [];
 
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Total Payout</p>
-      <h3 class="text-3xl font-bold text-primary mt-2">Rp <%= Number(salaries.reduce((total, item) => total + item.payout, 0)).toLocaleString('id-ID') %></h3>
-    </div>
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Barber Aktif</p>
-      <h3 class="text-3xl font-bold text-success mt-2"><%= salaries.length %></h3>
-    </div>
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Tunggu Verifikasi</p>
-      <h3 class="text-3xl font-bold text-warning mt-2"><%= salaries.filter((item) => item.statusLabel === 'Siap Dibayar').length %></h3>
-    </div>
+  const toNumber = (value) => {
+    const number = Number(value || 0);
+    return Number.isFinite(number) ? number : 0;
+  };
+
+  const formatCurrency = (value) => {
+    return `Rp ${toNumber(value).toLocaleString("id-ID")}`;
+  };
+
+  const totalPayout = salaryList.reduce((total, item) => total + toNumber(item.payout), 0);
+  const totalBaseSalary = salaryList.reduce((total, item) => total + toNumber(item.baseSalary), 0);
+  const totalBonus = salaryList.reduce((total, item) => total + toNumber(item.bonus), 0);
+  const totalDeduction = salaryList.reduce((total, item) => total + toNumber(item.deduction), 0);
+  const totalCompletedOrders = salaryList.reduce((total, item) => total + toNumber(item.completedOrders), 0);
+  const readyToPay = salaryList.filter((item) => item.statusLabel === "Siap Dibayar").length;
+
+  const statusPillClass = (label) => {
+    if (label === "Siap Dibayar") return "is-done";
+    if (label === "Perlu Review") return "is-waiting";
+    if (label === "Ditahan") return "is-cancelled";
+    return "is-active";
+  };
+%>
+
+<section class="space-y-6 salary-page">
+  <style>
+    .salary-page .salary-payout-highlight {
+      color: var(--bs-gold) !important;
+      font-weight: 950 !important;
+    }
+
+    .salary-page .salary-total-row {
+      background: rgba(214, 160, 74, 0.055) !important;
+    }
+
+    .salary-page .salary-recap-pill {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      min-width: 4.8rem !important;
+      border-radius: 999px !important;
+      padding: 0.38rem 0.72rem !important;
+      color: #17120d !important;
+      background: var(--bs-gold) !important;
+      border: 1px solid var(--bs-gold) !important;
+      font-size: 0.72rem !important;
+      font-weight: 950 !important;
+      line-height: 1 !important;
+      white-space: nowrap !important;
+    }
+
+    .salary-page .bs-status-pill.is-done {
+      color: #d9fbe6 !important;
+      background: rgba(34, 197, 94, 0.16) !important;
+      border: 1px solid rgba(74, 222, 128, 0.42) !important;
+      box-shadow: none !important;
+    }
+
+    .salary-page .bs-status-pill.is-waiting {
+      color: #17120d !important;
+      background: var(--bs-gold) !important;
+      border: 1px solid var(--bs-gold) !important;
+      box-shadow: none !important;
+    }
+
+    .salary-page .bs-status-pill.is-cancelled {
+      color: #ffd7d7 !important;
+      background: rgba(239, 68, 68, 0.18) !important;
+      border: 1px solid rgba(248, 113, 113, 0.42) !important;
+      box-shadow: none !important;
+    }
+    /* FIX REKAP BADGE VISIBILITY */
+.salary-page .salary-recap-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 4.8rem !important;
+  border-radius: 999px !important;
+  padding: 0.42rem 0.78rem !important;
+
+  color: #f7d58a !important;
+  background: rgba(0, 0, 0, 0.42) !important;
+  border: 1px solid rgba(214, 160, 74, 0.72) !important;
+
+  font-size: 0.72rem !important;
+  font-weight: 950 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 0 0 1px rgba(214, 160, 74, 0.12) !important;
+}
+/* ALIGN SALARY STATUS BADGES */
+.salary-page .bs-data-table th:last-child,
+.salary-page .bs-data-table td:last-child {
+  text-align: center !important;
+}
+
+.salary-page .bs-status-pill.is-done,
+.salary-page .salary-recap-pill {
+  width: 7.2rem !important;
+  min-width: 7.2rem !important;
+  height: 2rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  font-size: 0.72rem !important;
+  font-weight: 950 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+.salary-page .salary-recap-pill {
+  color: #f7d58a !important;
+  background: rgba(0, 0, 0, 0.42) !important;
+  border: 1px solid rgba(214, 160, 74, 0.72) !important;
+  box-shadow: 0 0 0 1px rgba(214, 160, 74, 0.12) !important;
+}
+  
+/* Shared status badge layout */
+.booking-page .bs-status-pill,
+.history-page .bs-status-pill,
+.salary-page .bs-status-pill {
+  width: 7.2rem !important;
+  min-width: 7.2rem !important;
+  height: 2rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  padding: 0 !important;
+  font-size: 0.72rem !important;
+  font-weight: 950 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+.booking-page .bs-status-pill.is-done,
+.history-page .bs-status-pill.is-done,
+.salary-page .bs-status-pill.is-done {
+  color: #bff7d0 !important;
+  background: rgba(34, 197, 94, 0.14) !important;
+  border: 1px solid rgba(74, 222, 128, 0.42) !important;
+}
+
+.booking-page .bs-status-pill.is-waiting,
+.history-page .bs-status-pill.is-waiting,
+.salary-page .bs-status-pill.is-waiting {
+  color: #f7d58a !important;
+  background: rgba(214, 160, 74, 0.14) !important;
+  border: 1px solid rgba(214, 160, 74, 0.46) !important;
+}
+
+.booking-page .bs-status-pill.is-active,
+.history-page .bs-status-pill.is-active,
+.salary-page .bs-status-pill.is-active {
+  color: #cfe3ff !important;
+  background: rgba(59, 130, 246, 0.13) !important;
+  border: 1px solid rgba(96, 165, 250, 0.38) !important;
+}
+
+.booking-page .bs-status-pill.is-cancelled,
+.history-page .bs-status-pill.is-cancelled,
+.salary-page .bs-status-pill.is-cancelled {
+  color: #ffd7d7 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  border: 1px solid rgba(248, 113, 113, 0.42) !important;
+}
+
+.history-page .history-summary-pill .text-success {
+  color: #bff7d0 !important;
+  background: rgba(34, 197, 94, 0.14) !important;
+  border: 1px solid rgba(74, 222, 128, 0.42) !important;
+}
+
+.history-page .history-summary-pill .text-error {
+  color: #ffd7d7 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  border: 1px solid rgba(248, 113, 113, 0.42) !important;
+}
+
+.history-page .history-summary-pill .text-primary {
+  color: #f7d58a !important;
+  background: rgba(214, 160, 74, 0.14) !important;
+  border: 1px solid rgba(214, 160, 74, 0.46) !important;
+}
+
+</style>
+
+  <header>
+    <p class="bs-page-kicker">Payroll</p>
+    <h2 class="bs-page-title">Gaji Barber</h2>
+    <p class="bs-page-copy">
+      Lihat ringkasan komisi, bonus, potongan, dan payout bersih untuk setiap barber pada periode berjalan.
+    </p>
+  </header>
+
+  <section class="bs-stat-grid">
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Total Payout</p>
+      <h3 class="bs-stat-value text-primary"><%= formatCurrency(totalPayout) %></h3>
+      <p class="bs-subtext mt-2">Akumulasi payout bersih seluruh barber.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Barber Aktif</p>
+      <h3 class="bs-stat-value text-success"><%= salaryList.length %></h3>
+      <p class="bs-subtext mt-2">Barber yang masuk rekap payroll.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Siap Dibayar</p>
+      <h3 class="bs-stat-value text-warning"><%= readyToPay %></h3>
+      <p class="bs-subtext mt-2">Payout yang menunggu verifikasi pembayaran.</p>
+    </article>
   </section>
 
-  <section class="bg-base-100/20 backdrop-blur-sm rounded-2xl border border-base-content/10 overflow-hidden">
-    <div class="flex items-center justify-between px-5 py-4 border-b border-base-content/10">
-      <h3 class="text-xl font-semibold">Rekap Per Barber</h3>
-      <span class="text-sm text-base-content/60">Periode bulan berjalan</span>
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Order Selesai</p>
+      <h3 class="bs-stat-value"><%= totalCompletedOrders %></h3>
+      <p class="bs-subtext mt-2">Total order selesai dari semua barber.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Total Bonus</p>
+      <h3 class="bs-stat-value text-success"><%= formatCurrency(totalBonus) %></h3>
+      <p class="bs-subtext mt-2">Tambahan pendapatan di luar gaji pokok.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Total Potongan</p>
+      <h3 class="bs-stat-value text-error"><%= formatCurrency(totalDeduction) %></h3>
+      <p class="bs-subtext mt-2">Potongan yang mengurangi payout bersih.</p>
+    </article>
+  </section>
+
+  <section class="bs-table-card">
+    <div class="bs-table-header">
+      <div>
+        <h3 class="text-xl font-bold">Rekap Per Barber</h3>
+        <p class="bs-subtext mt-1">
+          Rincian gaji pokok, bonus, potongan, order selesai, dan payout bersih.
+        </p>
+      </div>
+
+      <span class="bs-subtext text-sm">
+        Periode bulan berjalan
+      </span>
     </div>
-    <div class="overflow-x-auto">
-      <table class="table">
-        <thead>
-          <tr class="text-base-content/60">
-            <th>Barber</th>
-            <th>Role</th>
-            <th>Order Selesai</th>
-            <th>Gaji Pokok</th>
-            <th>Bonus</th>
-            <th>Potongan</th>
-            <th>Payout Bersih</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% salaries.forEach((item) => { %>
+
+    <% if (salaryList.length === 0) { %>
+      <div class="bs-empty-state">
+        <h4>Belum ada data gaji.</h4>
+        <p class="mt-2 text-sm">
+          Rekap gaji akan muncul setelah ada data barber dan transaksi layanan.
+        </p>
+      </div>
+    <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="bs-data-table">
+          <thead>
             <tr>
-              <td class="font-semibold"><%= item.name %></td>
-              <td><%= item.role %></td>
-              <td><%= item.completedOrders %></td>
-              <td>Rp <%= Number(item.baseSalary).toLocaleString('id-ID') %></td>
-              <td>Rp <%= Number(item.bonus).toLocaleString('id-ID') %></td>
-              <td>Rp <%= Number(item.deduction).toLocaleString('id-ID') %></td>
-              <td class="font-semibold text-primary">Rp <%= Number(item.payout).toLocaleString('id-ID') %></td>
-              <td><span class="inline-flex px-3 py-1 rounded-full border text-xs font-semibold <%= item.statusClass %>"><%= item.statusLabel %></span></td>
+              <th>Barber</th>
+              <th>Role</th>
+              <th>Order Selesai</th>
+              <th>Gaji Pokok</th>
+              <th>Bonus</th>
+              <th>Potongan</th>
+              <th>Payout Bersih</th>
+              <th>Status</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
+          </thead>
+
+          <tbody>
+            <% salaryList.forEach((item) => { %>
+              <tr>
+                <td>
+                  <div class="bs-table-primary"><%= item.name || "-" %></div>
+                  <div class="bs-table-secondary">Barber payroll</div>
+                </td>
+
+                <td>
+                  <div class="bs-table-primary"><%= item.role || "-" %></div>
+                </td>
+
+                <td>
+                  <div class="bs-table-primary"><%= toNumber(item.completedOrders) %></div>
+                  <div class="bs-table-secondary">Order selesai</div>
+                </td>
+
+                <td>
+                  <div class="bs-table-primary"><%= formatCurrency(item.baseSalary) %></div>
+                </td>
+
+                <td>
+                  <div class="bs-table-primary text-success"><%= formatCurrency(item.bonus) %></div>
+                </td>
+
+                <td>
+                  <div class="bs-table-primary text-error"><%= formatCurrency(item.deduction) %></div>
+                </td>
+
+                <td>
+                  <div class="bs-table-primary salary-payout-highlight"><%= formatCurrency(item.payout) %></div>
+                  <div class="bs-table-secondary">Bersih diterima</div>
+                </td>
+
+                <td>
+                  <span class="bs-status-pill <%= statusPillClass(item.statusLabel) %>">
+                    <%= item.statusLabel || "-" %>
+                  </span>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+
+          <tfoot>
+            <tr class="salary-total-row">
+              <td colspan="3">
+                <div class="bs-table-primary">Total</div>
+                <div class="bs-table-secondary">Akumulasi periode berjalan</div>
+              </td>
+              <td>
+                <div class="bs-table-primary"><%= formatCurrency(totalBaseSalary) %></div>
+              </td>
+              <td>
+                <div class="bs-table-primary text-success"><%= formatCurrency(totalBonus) %></div>
+              </td>
+              <td>
+                <div class="bs-table-primary text-error"><%= formatCurrency(totalDeduction) %></div>
+              </td>
+              <td>
+                <div class="bs-table-primary salary-payout-highlight"><%= formatCurrency(totalPayout) %></div>
+              </td>
+              <td>
+                <span class="salary-recap-pill">Rekap</span>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% } %>
   </section>
 </section>

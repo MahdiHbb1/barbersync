@@ -1,41 +1,952 @@
-<section class="space-y-6">
-  <div class="space-y-2">
-    <p class="text-xs uppercase tracking-[0.35em] text-primary font-semibold">Transaksi</p>
-    <h2 class="text-3xl lg:text-4xl font-bold">Riwayat Transaksi</h2>
-    <p class="text-base-content/70 max-w-3xl">Rekap layanan yang selesai, dibatalkan, dan nilai transaksi harian.</p>
-  </div>
+<section class="space-y-6" x-data="adminHistoryApp()" x-init="init()" x-cloak>
+  <style>
+    .history-filter-panel {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0.85rem;
+      padding: 1rem 1.1rem;
+      border-top: 1px solid var(--bs-border);
+      background: color-mix(in srgb, var(--bs-surface) 94%, var(--bs-gold) 4%);
+    }
 
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Transaksi Selesai</p>
-      <h3 class="text-3xl font-bold text-success mt-2"><%= history.filter((item) => item.statusLabel === 'Selesai').length %></h3>
-    </div>
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Transaksi Batal</p>
-      <h3 class="text-3xl font-bold text-error mt-2"><%= history.filter((item) => item.statusLabel === 'Dibatalkan').length %></h3>
-    </div>
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Total Nilai</p>
-      <h3 class="text-3xl font-bold text-primary mt-2">Rp <%= Number(history.reduce((total, item) => total + item.amount, 0)).toLocaleString('id-ID') %></h3>
-    </div>
+    .history-filter-field {
+      grid-column: span 3 / span 3;
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .history-filter-field.is-wide {
+      grid-column: span 6 / span 6;
+    }
+
+    .history-filter-label {
+      color: var(--bs-muted);
+      font-size: 0.72rem;
+      font-weight: 850;
+    }
+
+    .history-filter-actions {
+      grid-column: span 12 / span 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-top: 0.25rem;
+    }
+
+    .history-mini-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      color: var(--bs-muted);
+      font-size: 0.78rem;
+      font-weight: 750;
+    }
+
+    .history-summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border: 1px solid var(--bs-border);
+      border-radius: 999px;
+      padding: 0.35rem 0.65rem;
+      background: color-mix(in srgb, var(--bs-surface-2) 86%, transparent);
+    }
+
+    .history-reset-btn {
+      border: 1px solid var(--bs-border);
+      border-radius: 999px;
+      padding: 0.55rem 0.9rem;
+      color: var(--bs-text);
+      font-size: 0.78rem;
+      font-weight: 850;
+      background: color-mix(in srgb, var(--bs-surface) 92%, white 4%);
+    }
+
+    .history-reset-btn:hover {
+      border-color: var(--bs-border-strong);
+      color: var(--bs-gold);
+    }
+
+    @media (max-width: 1024px) {
+      .history-filter-field,
+      .history-filter-field.is-wide {
+        grid-column: span 6 / span 6;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .history-filter-field,
+      .history-filter-field.is-wide {
+        grid-column: span 12 / span 12;
+      }
+
+      .history-filter-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .history-reset-btn {
+        width: 100%;
+      }
+    }
+
+/* Compact history filters */
+.history-filter-panel {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 0.8rem !important;
+  padding: 1rem !important;
+  border-top: 1px solid var(--bs-border) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bs-surface-2) 92%, var(--bs-gold) 4%), var(--bs-surface)) !important;
+}
+
+.history-filter-field,
+.history-filter-field.is-wide {
+  grid-column: span 1 / span 1 !important;
+  min-width: 0 !important;
+}
+
+.history-filter-label {
+  color: var(--bs-muted) !important;
+  font-size: 0.68rem !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+.history-filter-panel .bs-filter-input {
+  min-height: 2.65rem !important;
+  border-radius: 0.95rem !important;
+  font-size: 0.82rem !important;
+}
+
+.history-filter-actions {
+  grid-column: span 5 / span 5 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 1rem !important;
+  padding-top: 0.4rem !important;
+  border-top: 1px solid var(--bs-border) !important;
+}
+
+.history-mini-summary {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0.45rem !important;
+}
+
+.history-summary-pill {
+  border-radius: 999px !important;
+  padding: 0.38rem 0.7rem !important;
+  font-size: 0.72rem !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  border: 1px solid var(--bs-border) !important;
+}
+
+.history-reset-btn {
+  border-radius: 999px !important;
+  padding: 0.6rem 1rem !important;
+  color: var(--bs-gold) !important;
+  border: 1px solid var(--bs-border-strong) !important;
+  background: color-mix(in srgb, var(--bs-gold) 10%, transparent) !important;
+  font-size: 0.78rem !important;
+  font-weight: 950 !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 1200px) {
+  .history-filter-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .history-filter-field,
+  .history-filter-field.is-wide {
+    grid-column: span 1 / span 1 !important;
+  }
+
+  .history-filter-actions {
+    grid-column: span 2 / span 2 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .history-filter-panel {
+    grid-template-columns: 1fr !important;
+  }
+
+  .history-filter-field,
+  .history-filter-field.is-wide,
+  .history-filter-actions {
+    grid-column: span 1 / span 1 !important;
+  }
+}
+
+/* History filter grid */
+.history-filter-panel {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr !important;
+  gap: 0.75rem !important;
+  padding: 1rem !important;
+  border-top: 1px solid var(--bs-border) !important;
+  background: color-mix(in srgb, var(--bs-surface) 96%, black 4%) !important;
+}
+
+.history-filter-field,
+.history-filter-field.is-wide {
+  grid-column: span 1 / span 1 !important;
+}
+
+.history-filter-label {
+  margin-bottom: 0.25rem !important;
+  color: var(--bs-muted) !important;
+  font-size: 0.68rem !important;
+  font-weight: 950 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+}
+
+.history-filter-panel .bs-filter-input {
+  min-height: 2.65rem !important;
+  height: 2.65rem !important;
+  border-radius: 0.9rem !important;
+  font-size: 0.82rem !important;
+  padding-inline: 0.9rem !important;
+}
+
+.history-filter-actions {
+  grid-column: 1 / -1 !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
+  align-items: center !important;
+  gap: 1rem !important;
+  padding-top: 0.75rem !important;
+  margin-top: 0.25rem !important;
+  border-top: 1px solid var(--bs-border) !important;
+}
+
+.history-filter-actions > .bs-subtext {
+  margin: 0 !important;
+  font-size: 0.78rem !important;
+}
+
+.history-mini-summary {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0.45rem !important;
+  margin-top: -0.15rem !important;
+}
+
+.history-summary-pill {
+  border-radius: 999px !important;
+  padding: 0.35rem 0.7rem !important;
+  font-size: 0.72rem !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--bs-border) !important;
+}
+
+.history-reset-btn {
+  border-radius: 999px !important;
+  padding: 0.55rem 1rem !important;
+  color: var(--bs-gold) !important;
+  border: 1px solid var(--bs-border-strong) !important;
+  background: color-mix(in srgb, var(--bs-gold) 10%, transparent) !important;
+  font-size: 0.78rem !important;
+  font-weight: 950 !important;
+  white-space: nowrap !important;
+}
+
+.history-reset-btn:hover {
+  background: color-mix(in srgb, var(--bs-gold) 18%, transparent) !important;
+}
+
+@media (max-width: 1200px) {
+  .history-filter-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .history-filter-field,
+  .history-filter-field.is-wide {
+    grid-column: span 1 / span 1 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .history-filter-panel {
+    grid-template-columns: 1fr !important;
+  }
+
+  .history-filter-actions {
+    grid-template-columns: 1fr !important;
+  }
+
+  .history-reset-btn {
+    width: 100% !important;
+  }
+}
+
+/* History filter appearance */
+.history-filter-panel {
+  margin: 1rem !important;
+  padding: 1.15rem !important;
+  border: 1px solid var(--bs-border) !important;
+  border-radius: 1.35rem !important;
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--bs-gold) 8%, transparent), transparent 18rem),
+    color-mix(in srgb, var(--bs-surface-2) 92%, black 8%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
+}
+
+.history-filter-label {
+  color: var(--bs-gold) !important;
+  font-size: 0.68rem !important;
+  font-weight: 950 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+}
+
+.history-filter-panel .bs-filter-input {
+  min-height: 2.75rem !important;
+  height: 2.75rem !important;
+  border-radius: 0.95rem !important;
+  border: 1px solid color-mix(in srgb, var(--bs-text) 15%, transparent) !important;
+  background: color-mix(in srgb, var(--bs-surface) 90%, black 10%) !important;
+  color: var(--bs-text) !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+}
+
+.history-filter-panel .bs-filter-input:focus {
+  border-color: var(--bs-border-strong) !important;
+  outline: 2px solid color-mix(in srgb, var(--bs-gold) 18%, transparent) !important;
+}
+
+.history-filter-panel .bs-filter-input option {
+  background: var(--bs-surface) !important;
+  color: var(--bs-text) !important;
+}
+
+.history-filter-field {
+  gap: 0.45rem !important;
+}
+
+.history-filter-field.is-wide {
+  grid-column: span 3 / span 3 !important;
+}
+
+.history-filter-field.is-wide .history-filter-label {
+  margin-bottom: 0.15rem !important;
+}
+
+.history-mini-summary {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0.45rem !important;
+  align-items: center !important;
+}
+
+.history-summary-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.32rem !important;
+  min-height: 2rem !important;
+  border-radius: 999px !important;
+  padding: 0.38rem 0.7rem !important;
+  font-size: 0.72rem !important;
+  font-weight: 850 !important;
+  color: var(--bs-text) !important;
+  background: color-mix(in srgb, var(--bs-surface) 88%, white 5%) !important;
+  border: 1px solid var(--bs-border) !important;
+}
+
+.history-filter-actions {
+  grid-column: span 2 / span 2 !important;
+  display: flex !important;
+  align-items: end !important;
+  justify-content: flex-end !important;
+  border-top: 0 !important;
+  padding-top: 1.05rem !important;
+  margin-top: 0 !important;
+}
+
+.history-filter-actions > .bs-subtext {
+  display: none !important;
+}
+
+.history-reset-btn {
+  min-height: 2.75rem !important;
+  border-radius: 0.95rem !important;
+  padding: 0.65rem 1rem !important;
+  color: #f7d58a !important;
+  border: 1px solid var(--bs-gold) !important;
+  background: var(--bs-gold) !important;
+  font-size: 0.78rem !important;
+  font-weight: 950 !important;
+  white-space: nowrap !important;
+}
+
+.history-reset-btn:hover {
+  filter: brightness(1.08) !important;
+  transform: translateY(-1px) !important;
+}
+
+@media (max-width: 1200px) {
+  .history-filter-field,
+  .history-filter-field.is-wide,
+  .history-filter-actions {
+    grid-column: span 2 / span 2 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .history-filter-panel {
+    margin: 0.75rem !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .history-filter-field,
+  .history-filter-field.is-wide,
+  .history-filter-actions {
+    grid-column: span 1 / span 1 !important;
+  }
+
+  .history-reset-btn {
+    width: 100% !important;
+  }
+}
+
+/* History summary and status badges */
+.history-page .history-mini-summary {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+}
+
+.history-page .history-summary-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  min-height: 1.85rem !important;
+  border-radius: 999px !important;
+  padding: 0.28rem 0.58rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
+  background: rgba(255, 255, 255, 0.055) !important;
+  color: var(--bs-text) !important;
+  font-size: 0.72rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+.history-page .history-summary-pill strong {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 1.65rem !important;
+  height: 1.45rem !important;
+  border-radius: 999px !important;
+  padding: 0 0.5rem !important;
+  margin-left: 0.12rem !important;
+  font-size: 0.68rem !important;
+  font-weight: 950 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+
+.history-page .history-summary-pill .text-base-content {
+  color: #f2eee8 !important;
+  background: rgba(255, 255, 255, 0.075) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.history-page .history-summary-pill .text-success {
+  color: #d9fbe6 !important;
+  background: rgba(20, 83, 45, 0.72) !important;
+  border: 1px solid rgba(74, 222, 128, 0.62) !important;
+}
+
+.history-page .history-summary-pill .text-error {
+  color: #ffe1e1 !important;
+  background: rgba(91, 27, 31, 0.72) !important;
+  border: 1px solid rgba(248, 113, 113, 0.62) !important;
+}
+
+.history-page .history-summary-pill .text-primary {
+  color: #f7d58a !important;
+  background: rgba(74, 54, 20, 0.72) !important;
+  border: 1px solid rgba(214, 160, 74, 0.68) !important;
+}
+
+.history-page .bs-data-table th:last-child,
+.history-page .bs-data-table td:last-child {
+  text-align: center !important;
+}
+
+.history-page .bs-status-pill {
+  width: 7.2rem !important;
+  min-width: 7.2rem !important;
+  height: 2rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  padding: 0 !important;
+  font-size: 0.72rem !important;
+  font-weight: 950 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+.history-page .bs-status-pill.is-done {
+  color: #d9fbe6 !important;
+  background: rgba(20, 83, 45, 0.72) !important;
+  border: 1px solid rgba(74, 222, 128, 0.62) !important;
+}
+
+.history-page .bs-status-pill.is-cancelled {
+  color: #ffe1e1 !important;
+  background: rgba(91, 27, 31, 0.72) !important;
+  border: 1px solid rgba(248, 113, 113, 0.62) !important;
+}
+
+.history-page .bs-status-pill.is-waiting {
+  color: #f7d58a !important;
+  background: rgba(74, 54, 20, 0.72) !important;
+  border: 1px solid rgba(214, 160, 74, 0.68) !important;
+}
+
+
+
+
+
+
+
+</style>
+
+  <header>
+    <p class="bs-page-kicker">Riwayat Operasional</p>
+    <h2 class="bs-page-title">Riwayat Transaksi</h2>
+    <p class="bs-page-copy">
+      Rekap layanan yang selesai, dibatalkan, dan nilai transaksi harian dari aktivitas BarberSync.
+    </p>
+  </header>
+
+  <section class="bs-stat-grid">
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Transaksi Selesai</p>
+      <h3 class="bs-stat-value text-success" x-text="countByStatus('selesai')"></h3>
+      <p class="bs-subtext mt-2">Layanan yang sudah selesai diproses.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Transaksi Batal</p>
+      <h3 class="bs-stat-value text-error" x-text="countByStatus('dibatalkan')"></h3>
+      <p class="bs-subtext mt-2">Booking yang tidak dilanjutkan.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Total Nilai Terfilter</p>
+      <h3 class="bs-stat-value text-primary" x-text="formatCurrency(filteredAmount())"></h3>
+      <p class="bs-subtext mt-2">Akumulasi nominal sesuai filter aktif.</p>
+    </article>
   </section>
 
-  <section class="space-y-3">
-    <% history.forEach((item) => { %>
-      <article class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="space-y-1">
-          <div class="flex items-center gap-3 flex-wrap">
-            <h3 class="text-lg font-semibold"><%= item.customer %></h3>
-            <span class="inline-flex px-3 py-1 rounded-full border text-xs font-semibold <%= item.statusClass %>"><%= item.statusLabel %></span>
-          </div>
-          <p class="text-sm text-base-content/70"><%= item.service %> • <%= item.barber %></p>
-          <p class="text-xs text-base-content/60"><%= item.completedAt %> • <%= item.id %></p>
+  <section class="bs-table-card">
+    <div class="bs-table-header">
+      <div>
+        <h3 class="text-xl font-bold">Catatan Transaksi</h3>
+        <p class="bs-subtext mt-1">
+          Data riwayat menampilkan pelanggan, layanan, kapster, waktu selesai, dan nominal transaksi.
+        </p>
+      </div>
+
+      <a href="/admin/bookings" class="bs-link-gold text-sm">
+        Kembali ke booking
+      </a>
+    </div>
+
+    <div class="bs-filter-bar">
+      <div class="bs-filter-row">
+        <input
+          x-model="search"
+          type="text"
+          class="bs-filter-input"
+          placeholder="Cari pelanggan, layanan, kapster, status, atau kode..."
+        />
+
+        <div class="bs-filter-chip-group">
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'all' ? 'is-active' : ''"
+            @click="statusFilter = 'all'"
+          >
+            Semua
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'selesai' ? 'is-active' : ''"
+            @click="statusFilter = 'selesai'"
+          >
+            Selesai
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'dibatalkan' ? 'is-active' : ''"
+            @click="statusFilter = 'dibatalkan'"
+          >
+            Dibatalkan
+          </button>
         </div>
-        <div class="text-right">
-          <p class="text-sm text-base-content/60">Nominal</p>
-          <p class="text-2xl font-bold text-primary">Rp <%= Number(item.amount).toLocaleString('id-ID') %></p>
+      </div>
+
+      <p class="bs-subtext">
+        Menampilkan <span class="font-bold text-base-content" x-text="filteredHistory().length"></span>
+        dari <span class="font-bold text-base-content" x-text="history.length"></span> transaksi.
+      </p>
+    </div>
+
+    <div class="history-filter-panel">
+      <div class="history-filter-field">
+        <label class="history-filter-label">Tanggal mulai</label>
+        <input
+          x-model="dateFrom"
+          type="date"
+          class="bs-filter-input"
+        />
+      </div>
+
+      <div class="history-filter-field">
+        <label class="history-filter-label">Tanggal akhir</label>
+        <input
+          x-model="dateTo"
+          type="date"
+          class="bs-filter-input"
+        />
+      </div>
+
+      <div class="history-filter-field">
+        <label class="history-filter-label">Pelanggan</label>
+        <select x-model="customerFilter" class="bs-filter-input">
+          <option value="">Semua pelanggan</option>
+          <template x-for="customer in uniqueValues('customer')" :key="customer">
+            <option :value="customer" x-text="customer"></option>
+          </template>
+        </select>
+      </div>
+
+      <div class="history-filter-field">
+        <label class="history-filter-label">Kapster</label>
+        <select x-model="barberFilter" class="bs-filter-input">
+          <option value="">Semua kapster</option>
+          <template x-for="barber in uniqueValues('barber')" :key="barber">
+            <option :value="barber" x-text="barber"></option>
+          </template>
+        </select>
+      </div>
+
+      <div class="history-filter-field is-wide">
+        <label class="history-filter-label">Layanan</label>
+        <select x-model="serviceFilter" class="bs-filter-input">
+          <option value="">Semua layanan</option>
+          <template x-for="service in uniqueValues('service')" :key="service">
+            <option :value="service" x-text="service"></option>
+          </template>
+        </select>
+      </div>
+
+      <div class="history-filter-field is-wide">
+        <label class="history-filter-label">Ringkasan hasil filter</label>
+        <div class="history-mini-summary">
+          <span class="history-summary-pill">
+            Data: <strong class="text-base-content" x-text="filteredHistory().length"></strong>
+          </span>
+          <span class="history-summary-pill">
+            Selesai: <strong class="text-success" x-text="filteredCountByStatus('selesai')"></strong>
+          </span>
+          <span class="history-summary-pill">
+            Dibatalkan: <strong class="text-error" x-text="filteredCountByStatus('dibatalkan')"></strong>
+          </span>
+          <span class="history-summary-pill">
+            Nilai: <strong class="text-primary" x-text="formatCurrency(filteredAmount())"></strong>
+          </span>
         </div>
-      </article>
-    <% }) %>
+      </div>
+
+      <div class="history-filter-actions">
+        <p class="bs-subtext">
+          Gunakan filter ini untuk meninjau riwayat berdasarkan tanggal, pelanggan, kapster, layanan, atau status.
+        </p>
+
+        <button type="button" class="history-reset-btn" @click="resetFilters()">
+          Reset Filter
+        </button>
+      </div>
+    </div>
+
+    <template x-if="filteredHistory().length === 0">
+      <div class="bs-empty-state">
+        <h4>Riwayat tidak ditemukan.</h4>
+        <p class="mt-2 text-sm">
+          Coba ubah kata kunci pencarian atau pilih filter lain.
+        </p>
+      </div>
+    </template>
+
+    <div class="overflow-x-auto" x-show="filteredHistory().length > 0">
+      <table class="bs-data-table">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Pelanggan</th>
+            <th>Layanan</th>
+            <th>Kapster</th>
+            <th>Waktu Selesai</th>
+            <th>Nominal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <template x-for="item in filteredHistory()" :key="item.id">
+            <tr>
+              <td>
+                <span class="bs-booking-code" x-text="item.id || '-'"></span>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="item.customer || 'Pelanggan'"></div>
+                <div class="bs-table-secondary">Pelanggan terdaftar</div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="item.service || '-'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="item.barber || '-'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="item.completedAt || '-'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="formatCurrency(item.amount)"></div>
+              </td>
+
+              <td>
+                <span
+                  class="bs-status-pill"
+                  :class="statusClass(item.statusLabel)"
+                  x-text="item.statusLabel || '-'"
+                ></span>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
   </section>
 </section>
+
+<script type="application/json" id="history-data">
+  <%- safeJson(history || []) %>
+</script>
+
+<script>
+  function adminHistoryApp() {
+    return {
+      currentPage: "admin-history",
+      history: [],
+      search: "",
+      statusFilter: "all",
+      dateFrom: "",
+      dateTo: "",
+      customerFilter: "",
+      barberFilter: "",
+      serviceFilter: "",
+
+      init() {
+        const dataEl = document.getElementById("history-data");
+
+        try {
+          this.history = JSON.parse(dataEl?.textContent || "[]");
+        } catch (error) {
+          console.error("Gagal membaca data riwayat:", error);
+          this.history = [];
+        }
+
+        this.history = Array.isArray(this.history) ? this.history : [];
+      },
+
+      normalizeStatus(statusLabel) {
+        const value = String(statusLabel || "").toLowerCase();
+
+        if (value.includes("selesai")) return "selesai";
+        if (value.includes("batal")) return "dibatalkan";
+
+        return "lainnya";
+      },
+
+      extractDate(value) {
+        const text = String(value || "");
+        const match = text.match(/\d{4}-\d{2}-\d{2}/);
+
+        if (match) return match[0];
+
+        const parsed = new Date(text);
+        if (!Number.isNaN(parsed.getTime())) {
+          return parsed.toISOString().slice(0, 10);
+        }
+
+        return "";
+      },
+
+      uniqueValues(field) {
+        return Array.from(
+          new Set(
+            this.history
+              .map((item) => String(item[field] || "").trim())
+              .filter(Boolean)
+          )
+        ).sort((a, b) => a.localeCompare(b));
+      },
+
+      countByStatus(status) {
+        return this.history.filter((item) => {
+          return this.normalizeStatus(item.statusLabel) === status;
+        }).length;
+      },
+
+      totalAmount() {
+        return this.history.reduce((total, item) => {
+          const amount = Number(item.amount || 0);
+          return total + (Number.isFinite(amount) ? amount : 0);
+        }, 0);
+      },
+
+      filteredCountByStatus(status) {
+        return this.filteredHistory().filter((item) => {
+          return this.normalizeStatus(item.statusLabel) === status;
+        }).length;
+      },
+
+      filteredAmount() {
+        return this.filteredHistory().reduce((total, item) => {
+          const amount = Number(item.amount || 0);
+          return total + (Number.isFinite(amount) ? amount : 0);
+        }, 0);
+      },
+
+      matchesDateRange(item) {
+        const itemDate = this.extractDate(item.completedAt);
+
+        if (!itemDate) {
+          return !this.dateFrom && !this.dateTo;
+        }
+
+        if (this.dateFrom && itemDate < this.dateFrom) return false;
+        if (this.dateTo && itemDate > this.dateTo) return false;
+
+        return true;
+      },
+
+      filteredHistory() {
+        const keyword = this.search.trim().toLowerCase();
+
+        return this.history.filter((item) => {
+          const normalizedStatus = this.normalizeStatus(item.statusLabel);
+
+          const matchesStatus =
+            this.statusFilter === "all" || normalizedStatus === this.statusFilter;
+
+          const matchesCustomer =
+            !this.customerFilter || String(item.customer || "") === this.customerFilter;
+
+          const matchesBarber =
+            !this.barberFilter || String(item.barber || "") === this.barberFilter;
+
+          const matchesService =
+            !this.serviceFilter || String(item.service || "") === this.serviceFilter;
+
+          const haystack = [
+            item.id,
+            item.customer,
+            item.service,
+            item.barber,
+            item.completedAt,
+            item.amount,
+            item.statusLabel,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          const matchesSearch = !keyword || haystack.includes(keyword);
+
+          return (
+            matchesStatus &&
+            matchesCustomer &&
+            matchesBarber &&
+            matchesService &&
+            this.matchesDateRange(item) &&
+            matchesSearch
+          );
+        });
+      },
+
+      resetFilters() {
+        this.search = "";
+        this.statusFilter = "all";
+        this.dateFrom = "";
+        this.dateTo = "";
+        this.customerFilter = "";
+        this.barberFilter = "";
+        this.serviceFilter = "";
+      },
+
+      statusClass(statusLabel) {
+        const normalized = this.normalizeStatus(statusLabel);
+
+        switch (normalized) {
+          case "selesai":
+            return "is-done";
+          case "dibatalkan":
+            return "is-cancelled";
+          default:
+            return "is-waiting";
+        }
+      },
+
+      formatCurrency(value) {
+        return new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+          maximumFractionDigits: 0,
+        }).format(Number(value) || 0);
+      },
+    };
+  }
+</script>
+
+
+
+
+
+
+
+
+

@@ -1,57 +1,357 @@
-<section class="space-y-6">
-  <div class="space-y-2">
-    <p class="text-xs uppercase tracking-[0.35em] text-primary font-semibold">Pembayaran</p>
-    <h2 class="text-3xl lg:text-4xl font-bold">Daftar Order</h2>
-    <p class="text-base-content/70 max-w-3xl">Pantau order yang sudah dibayar, menunggu, atau direfund dari transaksi layanan.</p>
-  </div>
+﻿<section class="space-y-6" x-data="adminOrdersApp()" x-init="init()" x-cloak>
+  <header>
+    <p class="bs-page-kicker">Transaksi Harian</p>
+    <h2 class="bs-page-title">Daftar Transaksi</h2>
+    <p class="bs-page-copy">
+      Pantau transaksi layanan pelanggan yang tercatat dari aktivitas booking dan layanan harian.
+    </p>
+  </header>
 
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Nilai Order</p>
-      <h3 class="text-3xl font-bold text-primary mt-2">Rp <%= Number(orders.reduce((total, order) => total + order.amount, 0)).toLocaleString('id-ID') %></h3>
-    </div>
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Order Lunas</p>
-      <h3 class="text-3xl font-bold text-success mt-2"><%= orders.filter((order) => order.statusLabel === 'Lunas').length %></h3>
-    </div>
-    <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10">
-      <p class="text-sm text-base-content/70">Menunggu Verifikasi</p>
-      <h3 class="text-3xl font-bold text-warning mt-2"><%= orders.filter((order) => order.statusLabel === 'Menunggu').length %></h3>
-    </div>
+  <section class="bs-stat-grid">
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Total Transaksi</p>
+      <h3 class="bs-stat-value text-primary" x-text="formatCurrency(totalOrderValue())"></h3>
+      <p class="bs-subtext mt-2">Akumulasi nominal transaksi yang tercatat.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Transaksi Selesai</p>
+      <h3 class="bs-stat-value text-success" x-text="paidOrders().length"></h3>
+      <p class="bs-subtext mt-2">Transaksi layanan yang sudah selesai tercatat.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Menunggu Proses</p>
+      <h3 class="bs-stat-value text-warning" x-text="pendingOrders().length"></h3>
+      <p class="bs-subtext mt-2">Transaksi yang masih perlu dipantau.</p>
+    </article>
   </section>
 
-  <section class="bg-base-100/20 backdrop-blur-sm rounded-2xl border border-base-content/10 overflow-hidden">
-    <div class="flex items-center justify-between px-5 py-4 border-b border-base-content/10">
-      <h3 class="text-xl font-semibold">Order Terbaru</h3>
-      <span class="text-sm text-base-content/60">Update real-time</span>
+  <section class="bs-table-card">
+    <div class="bs-table-header">
+      <div>
+        <h3 class="text-xl font-bold">Transaksi Terbaru</h3>
+        <p class="bs-subtext mt-1">
+          Data transaksi layanan pelanggan berdasarkan aktivitas yang sudah tercatat.
+        </p>
+      </div>
+
+      <span class="bs-subtext text-sm">Update berdasarkan data sistem</span>
     </div>
-    <div class="overflow-x-auto">
-      <table class="table">
+
+    <div class="bs-filter-bar">
+      <div class="bs-filter-row">
+        <input
+          x-model="search"
+          type="text"
+          class="bs-filter-input"
+          placeholder="Cari transaksi, pelanggan, layanan, atau metode bayar..."
+        />
+
+        <div class="bs-filter-chip-group">
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'all' ? 'is-active' : ''"
+            @click="statusFilter = 'all'"
+          >
+            Semua
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'lunas' ? 'is-active' : ''"
+            @click="statusFilter = 'lunas'"
+          >
+            Lunas
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'menunggu' ? 'is-active' : ''"
+            @click="statusFilter = 'menunggu'"
+          >
+            Menunggu
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'dibatalkan' ? 'is-active' : ''"
+            @click="statusFilter = 'dibatalkan'"
+          >
+            Dibatalkan
+          </button>
+        </div>
+      </div>
+
+      <p class="bs-subtext">
+        Menampilkan <span class="font-bold text-base-content" x-text="filteredOrders().length"></span>
+        dari <span class="font-bold text-base-content" x-text="orders.length"></span> transaksi.
+      </p>
+    </div>
+
+    <template x-if="filteredOrders().length === 0">
+      <div class="bs-empty-state">
+        <h4>Belum ada transaksi yang tercatat.</h4>
+        <p class="mt-2 text-sm">
+          Transaksi akan tampil di sini setelah data booking atau layanan selesai tercatat oleh sistem.
+        </p>
+      </div>
+    </template>
+
+    <div class="overflow-x-auto" x-show="filteredOrders().length > 0">
+      <table class="bs-data-table">
         <thead>
-          <tr class="text-base-content/60">
+          <tr>
             <th>Order</th>
             <th>Pelanggan</th>
             <th>Layanan</th>
             <th>Nominal</th>
-            <th>Pembayaran</th>
+            <th>Metode</th>
             <th>Waktu</th>
             <th>Status</th>
           </tr>
         </thead>
+
         <tbody>
-          <% orders.forEach((order) => { %>
+          <template x-for="order in filteredOrders()" :key="orderKey(order)">
             <tr>
-              <td class="font-semibold"><%= order.id %></td>
-              <td><%= order.customer %></td>
-              <td><%= order.service %></td>
-              <td>Rp <%= Number(order.amount).toLocaleString('id-ID') %></td>
-              <td><%= order.payment %></td>
-              <td><%= order.time %></td>
-              <td><span class="inline-flex px-3 py-1 rounded-full border text-xs font-semibold <%= order.statusClass %>"><%= order.statusLabel %></span></td>
+              <td>
+                <span class="bs-booking-code" x-text="displayOrderCode(order)"></span>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="order.userName || order.customerName || order.userEmail || 'Pelanggan'"></div>
+                <div class="bs-table-secondary" x-text="order.userEmail || order.customerEmail || 'Pelanggan terdaftar'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="order.serviceName || order.layanan || '-'"></div>
+                <div class="bs-table-secondary" x-text="order.barberName || order.kapsterName || ''"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="formatCurrency(orderAmount(order))"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="order.paymentMethod || order.metodePembayaran || '-'"></div>
+                <div class="bs-table-secondary" x-text="order.paymentReference || order.reference || ''"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="formatDate(order.createdAt || order.tanggalOrder || order.date)"></div>
+                <div class="bs-table-secondary" x-text="formatTime(order.createdAt || order.waktuOrder || order.time)"></div>
+              </td>
+
+              <td>
+                <span
+                  class="bs-status-pill"
+                  :class="statusClass(orderStatus(order))"
+                  x-text="statusLabel(orderStatus(order))"
+                ></span>
+              </td>
             </tr>
-          <% }) %>
+          </template>
         </tbody>
       </table>
     </div>
   </section>
 </section>
+
+<script type="application/json" id="orders-data">
+  <%- safeJson(typeof orders !== 'undefined' ? orders : []) %>
+</script>
+
+<script>
+  function adminOrdersApp() {
+    return {
+      currentPage: "admin-orders",
+      orders: [],
+      search: "",
+      statusFilter: "all",
+
+      init() {
+        const dataEl = document.getElementById("orders-data");
+
+        try {
+          this.orders = JSON.parse(dataEl?.textContent || "[]");
+        } catch (error) {
+          console.error("Gagal membaca data order:", error);
+          this.orders = [];
+        }
+
+        this.orders = Array.isArray(this.orders) ? this.orders : [];
+      },
+
+      orderKey(order) {
+        return order.orderId || order.id || order.bookingId || JSON.stringify(order);
+      },
+
+      displayOrderCode(order) {
+        return order.orderId || order.kodeOrder || order.bookingId || "-";
+      },
+
+      orderAmount(order) {
+        const value =
+          order.totalHarga ??
+          order.total ??
+          order.amount ??
+          order.nominal ??
+          order.price ??
+          0;
+
+        const number = Number(value);
+        return Number.isFinite(number) ? number : 0;
+      },
+
+      totalOrderValue() {
+        return this.orders.reduce((total, order) => {
+          return total + this.orderAmount(order);
+        }, 0);
+      },
+
+      orderStatus(order) {
+        return (
+          order.statusPembayaran ||
+          order.paymentStatus ||
+          order.statusOrder ||
+          order.status ||
+          "menunggu"
+        );
+      },
+
+      normalizeStatus(status) {
+        const value = String(status || "menunggu").toLowerCase();
+
+        if (["paid", "lunas", "selesai", "success", "completed"].includes(value)) {
+          return "lunas";
+        }
+
+        if (["pending", "menunggu", "waiting", "unpaid", "belum_bayar"].includes(value)) {
+          return "menunggu";
+        }
+
+        if (["cancelled", "canceled", "dibatalkan", "batal", "refund", "refunded"].includes(value)) {
+          return "dibatalkan";
+        }
+
+        return value;
+      },
+
+      paidOrders() {
+        return this.orders.filter((order) => this.normalizeStatus(this.orderStatus(order)) === "lunas");
+      },
+
+      pendingOrders() {
+        return this.orders.filter((order) => this.normalizeStatus(this.orderStatus(order)) === "menunggu");
+      },
+
+      filteredOrders() {
+        const keyword = this.search.trim().toLowerCase();
+
+        return this.orders.filter((order) => {
+          const normalizedStatus = this.normalizeStatus(this.orderStatus(order));
+
+          const matchesStatus =
+            this.statusFilter === "all" || normalizedStatus === this.statusFilter;
+
+          const haystack = [
+            order.orderId,
+            order.kodeOrder,
+            order.bookingId,
+            order.userName,
+            order.customerName,
+            order.userEmail,
+            order.customerEmail,
+            order.serviceName,
+            order.layanan,
+            order.barberName,
+            order.kapsterName,
+            order.paymentMethod,
+            order.metodePembayaran,
+            this.orderStatus(order),
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          const matchesSearch = !keyword || haystack.includes(keyword);
+
+          return matchesStatus && matchesSearch;
+        });
+      },
+
+      statusClass(status) {
+        const normalized = this.normalizeStatus(status);
+
+        switch (normalized) {
+          case "lunas":
+            return "is-done";
+          case "menunggu":
+            return "is-waiting";
+          case "dibatalkan":
+            return "is-cancelled";
+          default:
+            return "is-active";
+        }
+      },
+
+      statusLabel(status) {
+        const normalized = this.normalizeStatus(status);
+
+        switch (normalized) {
+          case "lunas":
+            return "Lunas";
+          case "menunggu":
+            return "Menunggu";
+          case "dibatalkan":
+            return "Dibatalkan";
+          default:
+            return status || "Menunggu";
+        }
+      },
+
+      formatCurrency(value) {
+        return new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+          maximumFractionDigits: 0,
+        }).format(Number(value) || 0);
+      },
+
+      formatDate(value) {
+        if (!value) return "-";
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return value;
+
+        return date.toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
+      },
+
+      formatTime(value) {
+        if (!value) return "";
+
+        if (typeof value === "string" && /^\d{2}:\d{2}/.test(value)) {
+          return value.slice(0, 5);
+        }
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "";
+
+        return date.toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      },
+    };
+  }
+</script>
+

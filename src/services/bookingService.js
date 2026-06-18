@@ -1,4 +1,10 @@
-import { normalizeDate, queryAll, queryOne, run } from "../lib/database.js";
+import {
+  normalizeDate,
+  queryAll,
+  queryOne,
+  run,
+  transaction,
+} from "../lib/database.js";
 import { isValidScheduleTime } from "../lib/timeSlots.js";
 import { getUserRowByIdentifier, ensureCustomerForUser } from "./userService.js";
 import { ensureSchedulesForDate } from "./scheduleService.js";
@@ -38,7 +44,11 @@ const serializeBooking = (row, extra = {}) => {
   };
 };
 
-const getBookingJoinedRows = (where = "", params = []) =>
+const getBookingJoinedRows = (
+  where = "",
+  params = [],
+  orderBy = "ORDER BY bk.createdAt DESC, bk.bookingId DESC",
+) =>
   queryAll(
     `SELECT
        bk.*,
@@ -57,7 +67,7 @@ const getBookingJoinedRows = (where = "", params = []) =>
      LEFT JOIN services s ON s.serviceId = bk.serviceId
      LEFT JOIN barbers b ON b.barberId = bk.barberId
      ${where}
-     ORDER BY bk.createdAt DESC, bk.bookingId DESC`,
+     ${orderBy}`,
     params,
   );
 
@@ -72,9 +82,30 @@ const getBookingByRawId = (rawBookingId) =>
     rawBookingId,
   ]);
 
+// Synchronize the payment record with the booking status.
+const ensurePaymentForBooking = (
+  bookingId,
+  statusPembayaran,
+  method = "tunai",
+) => {
+  const booking = getBookingByRawId(bookingId);
+  if (!booking) return;
+  run(
+    `INSERT INTO payments (bookingId, jumlahBayar, metodePembayaran, statusPembayaran)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(bookingId) DO UPDATE SET
+       statusPembayaran = excluded.statusPembayaran,
+       jumlahBayar = excluded.jumlahBayar,
+       updatedAt = CURRENT_TIMESTAMP`,
+    [bookingId, Number(booking.totalHarga) || 0, method, statusPembayaran],
+  );
+};
+
 export const getQueueEntries = () => {
   const rows = getBookingJoinedRows(
     `WHERE bk.statusBooking IN ('menunggu', 'dikonfirmasi', 'dalam_proses')`,
+    [],
+    `ORDER BY bk.tanggalBooking ASC, bk.jamBooking ASC, bk.nomorAntrian ASC, bk.createdAt ASC`,
   );
   const totalQueue = rows.length || 0;
   const currentNumber =
@@ -109,7 +140,7 @@ export const createBooking = ({
   if (!user) {
     return { ok: false, message: "Pengguna tidak ditemukan" };
   }
-  
+
 
   const service = queryOne(
     `SELECT * FROM services WHERE serviceId = ? AND isActive = 1 LIMIT 1`,
@@ -167,48 +198,89 @@ export const createBooking = ({
   }
 
   const customerId = ensureCustomerForUser(user);
-  const activeCount =
-    queryOne(
-      `SELECT COUNT(*) AS count FROM bookings WHERE tanggalBooking = ? AND statusBooking IN ('menunggu', 'dikonfirmasi', 'dalam_proses')`,
-      [targetDate],
-    )?.count || 0;
 
-  run(
-    `INSERT INTO bookings (
-      bookingCode, customerId, serviceId, userId, barberId, scheduleId,
-      tanggalBooking, jamBooking, nomorAntrian, statusBooking, jenisKedatangan,
-      catatan, totalHarga
-    ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu', 'online', ?, ?)`,
-    [
-      customerId,
-      service.serviceId,
-      user.userId,
-      scheduleRow.barberId,
-      scheduleRow.scheduleId,
-      targetDate,
-      time,
-      activeCount + 1,
-      catatan || null,
-      Number(service.harga),
-    ],
-  );
+  // Reserve the schedule conditionally within the booking transaction.
+  let bookingId;
+  try {
+    bookingId = transaction(() => {
+      const activeCount =
+        queryOne(
+          `SELECT COUNT(*) AS count FROM bookings WHERE tanggalBooking = ? AND statusBooking IN ('menunggu', 'dikonfirmasi', 'dalam_proses')`,
+          [targetDate],
+        )?.count || 0;
 
-  const bookingId = Number(
-    queryOne(`SELECT MAX(bookingId) AS id FROM bookings`)?.id || 0,
-  );
-  const bookingCode = formatBookingCode(bookingId);
-  run(`UPDATE bookings SET bookingCode = ? WHERE bookingId = ?`, [
-    bookingCode,
-    bookingId,
-  ]);
-  run(
-    `UPDATE schedules SET status = 'penuh', bookingId = ?, updatedAt = CURRENT_TIMESTAMP WHERE scheduleId = ?`,
-    [bookingId, scheduleRow.scheduleId],
-  );
-  run(
-    `UPDATE users SET bookingsCount = COALESCE(bookingsCount, 0) + 1, lastActiveAt = CURRENT_TIMESTAMP, updatedAt = CURRENT_TIMESTAMP WHERE userId = ?`,
-    [user.userId],
-  );
+      run(
+        `INSERT INTO bookings (
+          bookingCode, customerId, serviceId, userId, barberId, scheduleId,
+          tanggalBooking, jamBooking, nomorAntrian, statusBooking, jenisKedatangan,
+          catatan, totalHarga
+        ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu', 'online', ?, ?)`,
+        [
+          customerId,
+          service.serviceId,
+          user.userId,
+          scheduleRow.barberId,
+          scheduleRow.scheduleId,
+          targetDate,
+          time,
+          activeCount + 1,
+          catatan || null,
+          Number(service.harga),
+        ],
+      );
+
+      const newId = Number(
+        queryOne(`SELECT MAX(bookingId) AS id FROM bookings`)?.id || 0,
+      );
+
+      run(`UPDATE bookings SET bookingCode = ? WHERE bookingId = ?`, [
+        formatBookingCode(newId),
+        newId,
+      ]);
+
+      run(
+        `UPDATE schedules SET status = 'penuh', bookingId = ?, updatedAt = CURRENT_TIMESTAMP
+         WHERE scheduleId = ? AND status = 'tersedia'`,
+        [newId, scheduleRow.scheduleId],
+      );
+
+      // Abort the transaction when the slot was not reserved.
+      const locked = queryOne(
+        `SELECT status, bookingId FROM schedules WHERE scheduleId = ? LIMIT 1`,
+        [scheduleRow.scheduleId],
+      );
+      if (!locked || locked.status !== "penuh" || locked.bookingId !== newId) {
+        throw new Error("SLOT_TAKEN");
+      }
+
+      run(
+        `UPDATE users SET bookingsCount = COALESCE(bookingsCount, 0) + 1, lastActiveAt = CURRENT_TIMESTAMP, updatedAt = CURRENT_TIMESTAMP WHERE userId = ?`,
+        [user.userId],
+      );
+
+      run(
+        `INSERT INTO payments (bookingId, jumlahBayar, metodePembayaran, statusPembayaran)
+         VALUES (?, ?, 'tunai', 'belum_bayar')
+         ON CONFLICT(bookingId) DO UPDATE SET
+           statusPembayaran = excluded.statusPembayaran,
+           jumlahBayar = excluded.jumlahBayar,
+           updatedAt = CURRENT_TIMESTAMP`,
+        [newId, Number(service.harga) || 0],
+      );
+
+      return newId;
+    });
+  } catch (error) {
+    if (error.message === "SLOT_TAKEN") {
+      return { ok: false, message: "Slot waktu sudah penuh" };
+    }
+    throw error;
+  }
+
+  const activeCount = Number(queryOne(
+    `SELECT nomorAntrian AS n FROM bookings WHERE bookingId = ? LIMIT 1`,
+    [bookingId],
+  )?.n || 1);
 
   const booking = serializeBooking(
     queryOne(
@@ -231,7 +303,7 @@ export const createBooking = ({
        WHERE bk.bookingId = ? LIMIT 1`,
       [bookingId],
     ),
-    { currentNumber: activeCount + 1, totalQueue: activeCount + 1 },
+    { currentNumber: activeCount, totalQueue: activeCount },
   );
 
   return { ok: true, booking };
@@ -247,11 +319,18 @@ export const updateBookingStatus = (bookingId, statusBooking) => {
     `UPDATE bookings SET statusBooking = ?, updatedAt = CURRENT_TIMESTAMP WHERE bookingId = ?`,
     [statusBooking, bookingId],
   );
-  if (statusBooking === "selesai" || statusBooking === "dibatalkan") {
+  // Release the schedule only when a booking is cancelled.
+  if (statusBooking === "dibatalkan") {
     run(
       `UPDATE schedules SET status = 'tersedia', bookingId = NULL, updatedAt = CURRENT_TIMESTAMP WHERE scheduleId = ?`,
       [booking.scheduleId],
     );
+  }
+
+  if (statusBooking === "selesai") {
+    ensurePaymentForBooking(bookingId, "sudah_bayar");
+  } else if (statusBooking === "dibatalkan") {
+    ensurePaymentForBooking(bookingId, "dikembalikan");
   }
 
   const refreshed = queryOne(

@@ -1,137 +1,373 @@
-<div class="flex-1 min-w-0 max-h-screen overflow-scroll" x-data="dashboardApp()" x-init="init()">
-    <template x-if="!isLoggedIn">
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-        <div class="w-full max-w-md rounded-2xl border-2 border-base-content/10 bg-base-100 p-6 text-center shadow-2xl">
-          <div class="text-4xl mb-3">🔒</div>
-          <h2 class="font-serif text-2xl font-semibold text-base-content">Belum Login</h2>
-          <p class="mt-2 text-sm text-base-content/70">Silakan masuk terlebih dahulu untuk melihat dashboard user.</p>
-          <a href="/login" class="btn btn-primary mt-5 w-full">Masuk ke Akun</a>
+<div
+  class="flex-1 min-w-0 max-h-screen overflow-y-scroll p-4"
+  x-data="dashboardApp()"
+  x-init="init()"
+>
+  <%- include("partials/header", { pageTitle: "Dashboard Pelanggan", showBack: false }) %>
+
+  <style>
+    .dash-shell {
+      max-width: 90rem;
+      margin-inline: auto;
+    }
+
+    .dash-kicker {
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+    }
+
+    .dash-title {
+      color: var(--bs-text, #f2eee8);
+      font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: -0.055em;
+    }
+
+    .dash-serif {
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .dash-copy {
+      color: var(--bs-muted, #a9a099);
+      line-height: 1.7;
+    }
+
+    .dash-card {
+      border: 1px solid rgba(235, 226, 214, 0.12);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.022), rgba(255, 255, 255, 0.006)),
+        rgba(255, 255, 255, 0.012);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+    }
+
+    .dash-soft {
+      border: 1px solid rgba(235, 226, 214, 0.1);
+      background: rgba(255, 255, 255, 0.018);
+    }
+
+    .dash-mark {
+      display: inline-flex;
+      width: 2.65rem;
+      height: 2.65rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.95rem;
+      border: 1px solid rgba(214, 160, 74, 0.24);
+      background: rgba(214, 160, 74, 0.12);
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.8rem;
+      font-weight: 950;
+      letter-spacing: 0.04em;
+    }
+
+    .dash-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      padding: 0.38rem 0.72rem;
+      font-size: 0.72rem;
+      font-weight: 850;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .ds-waiting {
+      background: rgba(214, 160, 74, 0.14);
+      color: var(--bs-gold, #d6a04a);
+    }
+
+    .ds-process {
+      background: rgba(127, 168, 216, 0.14);
+      color: #7fa8d8;
+    }
+
+    .ds-done {
+      background: rgba(124, 196, 141, 0.16);
+      color: #79c28d;
+    }
+
+    .ds-cancelled {
+      background: rgba(222, 113, 106, 0.16);
+      color: #dd7167;
+    }
+
+    .dash-row {
+      border: 1px solid rgba(235, 226, 214, 0.1);
+      background: rgba(255, 255, 255, 0.018);
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .dash-row:hover {
+      border-color: rgba(214, 160, 74, 0.32);
+      background: rgba(214, 160, 74, 0.035);
+      transform: translateY(-1px);
+    }
+  </style>
+
+  <template x-if="!isLoggedIn">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+      <div class="dash-card w-full max-w-md rounded-[1.5rem] p-6 text-center shadow-2xl">
+        <div class="dash-mark mx-auto">IN</div>
+        <h2 class="dash-serif mt-4 text-3xl font-black text-base-content">
+          Login diperlukan
+        </h2>
+        <p class="dash-copy mt-3 text-sm">
+          Silakan masuk terlebih dahulu untuk melihat dashboard pelanggan.
+        </p>
+        <a href="/login" class="btn btn-primary mt-6 w-full rounded-xl">
+          Masuk ke Akun
+        </a>
+      </div>
+    </div>
+  </template>
+
+  <main class="dash-shell px-4 sm:px-5 lg:px-8 py-6 lg:py-10 pb-32 space-y-6">
+    <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6">
+      <div class="dash-card rounded-[1.65rem] p-6 sm:p-8 lg:p-10">
+        <p class="dash-kicker">Mode Pelanggan</p>
+
+        <h1 class="dash-title dash-serif mt-5">
+          Selamat datang kembali.
+        </h1>
+
+        <p class="dash-copy mt-5 max-w-2xl text-base lg:text-lg">
+          Pantau ringkasan booking, status layanan, dan riwayat kunjungan Anda dari satu dashboard.
+        </p>
+
+        <div class="mt-7 flex flex-col sm:flex-row gap-3">
+          <a href="/booking" class="btn btn-primary rounded-xl px-6">
+            Buat Booking
+          </a>
+
+          <a href="/status" class="btn btn-ghost rounded-xl border border-base-content/10 px-6">
+            Cek Antrian
+          </a>
         </div>
       </div>
-    </template>
 
+      <aside class="dash-card rounded-[1.65rem] p-6">
+        <p class="dash-kicker">Hari Ini</p>
 
-    <main class="flex-grow w-full max-w-7xl mx-auto px-5 py-6 space-y-6 pb-32">
-      <section class="space-y-3">
-        <div class="inline-block px-3 py-1 rounded-full bg-base-100/20 backdrop-blur-sm border-2 border-base-content/10">
-          <span class="font-sans text-primary tracking-widest uppercase text-sm">Mode Pelanggan</span>
+        <div class="mt-5 space-y-3">
+          <div class="dash-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Tanggal</p>
+            <p class="mt-1 font-black text-base-content">
+              <%= new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+            </p>
+          </div>
+
+          <div class="dash-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Akun</p>
+            <p class="mt-1 font-black text-primary" x-text="user?.nama || user?.name || user?.username || 'Pelanggan'"></p>
+          </div>
+
+          <div class="dash-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Mode</p>
+            <p class="mt-1 font-black text-base-content">Dashboard pelanggan</p>
+          </div>
         </div>
+      </aside>
+    </section>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <article class="dash-card rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm text-base-content/60">Total Booking</p>
+            <h3 class="mt-2 text-4xl font-black text-primary" x-text="totalBookings"></h3>
+          </div>
+          <span class="dash-mark">TB</span>
+        </div>
+        <p class="dash-copy mt-4 text-sm">Akumulasi booking bulan ini.</p>
+      </article>
+
+      <article class="dash-card rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm text-base-content/60">Menunggu</p>
+            <h3 class="mt-2 text-4xl font-black text-primary" x-text="pendingBookings"></h3>
+          </div>
+          <span class="dash-mark">MG</span>
+        </div>
+        <p class="dash-copy mt-4 text-sm">Booking yang masih diproses.</p>
+      </article>
+
+      <article class="dash-card rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm text-base-content/60">Selesai</p>
+            <h3 class="mt-2 text-4xl font-black text-primary" x-text="completedBookings"></h3>
+          </div>
+          <span class="dash-mark">SL</span>
+        </div>
+        <p class="dash-copy mt-4 text-sm">Layanan yang sudah selesai.</p>
+      </article>
+
+      <article class="dash-card rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm text-base-content/60">Rating</p>
+            <h3 class="mt-2 text-4xl font-black text-primary">4.9</h3>
+          </div>
+          <span class="dash-mark">RT</span>
+        </div>
+        <p class="dash-copy mt-4 text-sm">Rata-rata penilaian pelanggan.</p>
+      </article>
+    </section>
+
+    <section class="dash-card rounded-[1.65rem] p-5 lg:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h2 class="font-serif text-2xl font-semibold text-base-content">Selamat Datang Kembali</h2>
-          <div class="flex items-center space-x-4 mt-2">
-            <span class="font-sans text-base-content/70"><%= new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) %></span>
-          </div>
+          <p class="dash-kicker">Aktivitas</p>
+          <h2 class="dash-serif mt-2 text-3xl font-black text-base-content">
+            Riwayat booking terakhir
+          </h2>
         </div>
-      </section>
 
-      <!-- Stats -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-primary p-4 rounded-xl flex flex-col justify-between aspect-square shadow-[0_4px_20px_rgba(200,151,58,0.2)]">
-          <div class="flex justify-between items-start">
-            📅
-            <span class="font-sans text-primary-content text-sm font-semibold">Bulan Ini</span>
-          </div>
-          <div>
-            <h3 class="font-serif text-3xl font-bold text-primary-content" x-text="totalBookings"></h3>
-            <p class="font-sans text-primary-content opacity-90 mt-1">Total Booking</p>
-          </div>
-        </div>
-        <div class="bg-base-100/20 backdrop-blur-sm p-6 rounded-2xl border-2 border-base-content/10 flex flex-col justify-between aspect-square">
-          <div class="flex justify-between items-start">
-            ⌛
-          </div>
-          <div>
-            <h3 class="font-serif text-3xl font-bold text-base-content" x-text="pendingBookings"></h3>
-            <p class="font-sans text-base-content/70 mt-1">Booking Menunggu</p>
-          </div>
-        </div>
-        <div class="bg-base-100/20 backdrop-blur-sm p-6 rounded-2xl border-2 border-base-content/10 flex flex-col justify-between aspect-square">
-          ✅
-          <div>
-            <h3 class="font-serif text-3xl font-bold text-base-content" x-text="completedBookings"></h3>
-            <p class="font-sans text-base-content/70 mt-1">Booking Selesai</p>
-          </div>
-        </div>
-        <div class="bg-base-100/20 backdrop-blur-sm p-6 rounded-2xl border-2 border-base-content/10 flex flex-col justify-between aspect-square">
-          ⭐
-          <div>
-            <h3 class="font-serif text-3xl font-bold text-base-content">4.9</h3>
-            <p class="font-sans text-base-content/70 mt-1">Rating Rata-rata</p>
-          </div>
-        </div>
-      </section>
+        <a href="/booking" class="btn btn-primary rounded-xl px-5">
+          Buat Booking
+        </a>
+      </div>
 
-      <!-- Booking History -->
-      <section class="space-y-4">
-        <div class="flex justify-between items-center">
-          <h3 class="font-serif text-xl font-semibold text-base-content">Riwayat Booking Terakhir</h3>
-          <a class="font-sans text-primary hover:underline text-sm" href="/booking">Lihat Semua</a>
-        </div>
-        
-        <template x-if="recentBookings.length > 0">
-          <div class="space-y-2">
-            <template x-for="booking in recentBookings" :key="booking.id">
-              <div class="bg-base-100/20 backdrop-blur-sm p-4 rounded-2xl border-2 border-base-content/10 flex justify-between items-center">
-                <div>
-                  <p class="font-semibold text-base-content" x-text="booking.serviceName"></p>
-                  <p class="text-sm text-base-content/70" x-text="booking.date + ' • ' + booking.barberName"></p>
+      <template x-if="recentBookings.length > 0">
+        <div class="mt-5 space-y-2">
+          <template x-for="booking in recentBookings" :key="booking.id">
+            <article class="dash-row rounded-2xl p-4">
+              <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="dash-mark shrink-0" x-text="initials(booking.serviceName)"></span>
+
+                  <div class="min-w-0">
+                    <p class="font-black text-base-content truncate" x-text="booking.serviceName"></p>
+                    <p
+                      class="mt-1 text-xs text-base-content/55"
+                      x-text="booking.date + ' • ' + booking.barberName"
+                    ></p>
+                  </div>
                 </div>
-                <span class="text-sm font-semibold px-3 py-1 rounded-full" :class="booking.status === 'completed' ? 'bg-success/20 text-success' : booking.status === 'pending' ? 'bg-warning/20 text-warning' : 'bg-base-300 text-base-content/70'" x-text="booking.statusLabel"></span>
+
+                <span
+                  class="dash-pill shrink-0"
+                  :class="statusClass(booking.status)"
+                  x-text="booking.statusLabel"
+                ></span>
               </div>
-            </template>
-          </div>
-        </template>
-        
-        <template x-if="recentBookings.length === 0">
-          <div class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 text-center border-2 border-base-content/10">
-            <p class="text-base-content/70">Belum ada booking</p>
-            <a href="/booking" class="btn btn-sm btn-primary mt-2">Buat Booking</a>
-          </div>
-        </template>
-      </section>
-    </main>
+            </article>
+          </template>
+        </div>
+      </template>
 
-<script>
-function dashboardApp() {
-  return {
-    currentPage: 'dashboard',
-    theme: localStorage.getItem('barbersync-theme') || 'coffee',
-    user: null,
-    totalBookings: 12,
-    pendingBookings: 2,
-    completedBookings: 10,
+      <template x-if="recentBookings.length === 0">
+        <div class="dash-soft mt-5 rounded-2xl p-8 text-center">
+          <span class="dash-mark mx-auto">BK</span>
+          <h3 class="dash-serif mt-4 text-2xl font-black text-base-content">
+            Belum ada booking.
+          </h3>
+          <p class="dash-copy mt-2 text-sm">
+            Booking yang Anda buat akan tampil di dashboard ini.
+          </p>
+          <a href="/booking" class="btn btn-primary rounded-xl mt-5">
+            Buat Booking
+          </a>
+        </div>
+      </template>
+    </section>
+  </main>
 
-    get isLoggedIn() {
-      return !!this.user;
-    },
+  <script>
+    function dashboardApp() {
+      return {
+        currentPage: "dashboard",
+        theme: localStorage.getItem("barbersync-theme") || "business",
+        user: null,
+        totalBookings: 12,
+        pendingBookings: 2,
+        completedBookings: 10,
 
-    recentBookings: [
-      { id: 1, serviceName: 'Potong Rambut', barberName: 'Ahmad Syaiful', date: '12 Mei 2026', status: 'completed', statusLabel: 'Selesai' },
-      { id: 2, serviceName: 'Fade Cream', barberName: 'Budi Santoso', date: '11 Mei 2026', status: 'completed', statusLabel: 'Selesai' },
-      { id: 3, serviceName: 'Beard Trim', barberName: 'Charlie Rahman', date: '10 Mei 2026', status: 'pending', statusLabel: 'Menunggu' }
-    ],
-    
-    setTheme(value) {
-      this.theme = value;
-      document.documentElement.setAttribute('data-theme', value);
-      localStorage.setItem('barbersync-theme', value);
-    },
-    
-    init() {
-      this.setTheme(this.theme);
+        get isLoggedIn() {
+          return !!this.user;
+        },
 
-      try {
-        const stored = localStorage.getItem('barbersync-user');
-        if (stored) {
-          this.user = JSON.parse(stored);
-        }
-      } catch (e) {}
+        recentBookings: [
+          {
+            id: 1,
+            serviceName: "Potong Rambut",
+            barberName: "Ahmad Syaiful",
+            date: "12 Mei 2026",
+            status: "completed",
+            statusLabel: "Selesai",
+          },
+          {
+            id: 2,
+            serviceName: "Fade Cream",
+            barberName: "Budi Santoso",
+            date: "11 Mei 2026",
+            status: "completed",
+            statusLabel: "Selesai",
+          },
+          {
+            id: 3,
+            serviceName: "Beard Trim",
+            barberName: "Charlie Rahman",
+            date: "10 Mei 2026",
+            status: "pending",
+            statusLabel: "Menunggu",
+          },
+        ],
 
-      if (this.user && this.user.role === 'admin') {
-        window.location.href = '/admin';
-      }
+        setTheme(value) {
+          this.theme = value;
+          document.documentElement.setAttribute("data-theme", value);
+          localStorage.setItem("barbersync-theme", value);
+        },
+
+        initials(value) {
+          const words = String(value || "BK").trim().split(/\s+/);
+
+          if (words.length === 1) {
+            return words[0].slice(0, 2).toUpperCase();
+          }
+
+          return (words[0][0] + words[1][0]).toUpperCase();
+        },
+
+        statusClass(status) {
+          switch (status) {
+            case "completed":
+            case "selesai":
+              return "ds-done";
+            case "pending":
+            case "menunggu":
+              return "ds-waiting";
+            case "cancelled":
+            case "dibatalkan":
+              return "ds-cancelled";
+            default:
+              return "ds-process";
+          }
+        },
+
+        init() {
+          this.setTheme(this.theme);
+
+          try {
+            const stored = localStorage.getItem("barbersync-user");
+            if (stored) {
+              this.user = JSON.parse(stored);
+            }
+          } catch (e) {}
+
+          if (this.user && this.user.role === "admin") {
+            window.location.href = "/admin";
+          }
+        },
+      };
     }
-  };
-}
-</script>
+  </script>
 </div>

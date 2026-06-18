@@ -1,60 +1,236 @@
-<section class="space-y-6" x-data="adminBookingsApp()" x-init="init()" x-cloak>
-  <div class="space-y-2">
-    <p class="text-xs uppercase tracking-[0.35em] text-primary font-semibold">
-      Reservasi
-    </p>
-    <h2 class="text-3xl lg:text-4xl font-bold">Daftar Booking</h2>
-    <p class="text-base-content/70 max-w-3xl">
-      Kelola booking pelanggan, catatan khusus, dan status konfirmasi dari satu
-      tampilan.
-    </p>
-  </div>
+<section class="space-y-6 booking-page" x-data="adminBookingsApp()" x-init="init()" x-cloak>
+  
+  <style>
+    /* Booking status badge layout */
+    .booking-page .bs-data-table th:last-child,
+    .booking-page .bs-data-table td:last-child {
+      text-align: center !important;
+    }
 
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Booking Aktif</p>
-      <h3
-        class="text-3xl font-bold text-primary mt-2"
-        x-text="bookings.filter((booking) => booking.statusBooking !== 'selesai' && booking.statusBooking !== 'dibatalkan').length"
-      ></h3>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Booking Selesai</p>
-      <h3
-        class="text-3xl font-bold text-success mt-2"
-        x-text="bookings.filter((booking) => booking.statusBooking === 'selesai').length"
-      ></h3>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Booking Batal</p>
-      <h3
-        class="text-3xl font-bold text-error mt-2"
-        x-text="bookings.filter((booking) => booking.statusBooking === 'dibatalkan').length"
-      ></h3>
-    </div>
+    .booking-page .bs-status-pill {
+      width: 7.2rem !important;
+      min-width: 7.2rem !important;
+      height: 2rem !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      border-radius: 999px !important;
+      padding: 0 !important;
+      font-size: 0.72rem !important;
+      font-weight: 950 !important;
+      line-height: 1 !important;
+      white-space: nowrap !important;
+      opacity: 1 !important;
+    }
+
+    .booking-page .bs-status-pill.is-waiting {
+      color: #17120d !important;
+      background: #f59e0b !important;
+      border: 1px solid #fbbf24 !important;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.25) !important;
+    }
+
+    .booking-page .bs-status-pill.is-active {
+      color: #f7d58a !important;
+      background: rgba(0, 0, 0, 0.38) !important;
+      border: 1px solid rgba(214, 160, 74, 0.68) !important;
+      box-shadow: 0 0 10px rgba(214, 160, 74, 0.18) !important;
+    }
+
+    .booking-page .bs-status-pill.is-done {
+      color: #ffffff !important;
+      background: #16a34a !important;
+      border: 1px solid #22c55e !important;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.28) !important;
+    }
+
+    .booking-page .bs-status-pill.is-cancelled {
+      color: #ffffff !important;
+      background: #dc2626 !important;
+      border: 1px solid #ef4444 !important;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.28) !important;
+    }
+  
+/* Shared status badge variants */
+.booking-page .bs-status-pill,
+.history-page .bs-status-pill,
+.salary-page .bs-status-pill {
+  width: 7.2rem !important;
+  min-width: 7.2rem !important;
+  height: 2rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  padding: 0 !important;
+  font-size: 0.72rem !important;
+  font-weight: 950 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+.booking-page .bs-status-pill.is-done,
+.history-page .bs-status-pill.is-done,
+.salary-page .bs-status-pill.is-done {
+  color: #bff7d0 !important;
+  background: rgba(34, 197, 94, 0.14) !important;
+  border: 1px solid rgba(74, 222, 128, 0.42) !important;
+}
+
+.booking-page .bs-status-pill.is-waiting,
+.history-page .bs-status-pill.is-waiting,
+.salary-page .bs-status-pill.is-waiting {
+  color: #f7d58a !important;
+  background: rgba(214, 160, 74, 0.14) !important;
+  border: 1px solid rgba(214, 160, 74, 0.46) !important;
+}
+
+.booking-page .bs-status-pill.is-active,
+.history-page .bs-status-pill.is-active,
+.salary-page .bs-status-pill.is-active {
+  color: #cfe3ff !important;
+  background: rgba(59, 130, 246, 0.13) !important;
+  border: 1px solid rgba(96, 165, 250, 0.38) !important;
+}
+
+.booking-page .bs-status-pill.is-cancelled,
+.history-page .bs-status-pill.is-cancelled,
+.salary-page .bs-status-pill.is-cancelled {
+  color: #ffd7d7 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  border: 1px solid rgba(248, 113, 113, 0.42) !important;
+}
+
+.history-page .history-summary-pill .text-success {
+  color: #bff7d0 !important;
+  background: rgba(34, 197, 94, 0.14) !important;
+  border: 1px solid rgba(74, 222, 128, 0.42) !important;
+}
+
+.history-page .history-summary-pill .text-error {
+  color: #ffd7d7 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  border: 1px solid rgba(248, 113, 113, 0.42) !important;
+}
+
+.history-page .history-summary-pill .text-primary {
+  color: #f7d58a !important;
+  background: rgba(214, 160, 74, 0.14) !important;
+  border: 1px solid rgba(214, 160, 74, 0.46) !important;
+}
+
+</style>
+  <header>
+    <p class="bs-page-kicker">Reservasi</p>
+    <h2 class="bs-page-title">Daftar Booking</h2>
+    <p class="bs-page-copy">
+      Pantau seluruh booking pelanggan, layanan, kapster, jadwal, catatan khusus, dan status terbaru dari satu tampilan.
+    </p>
+  </header>
+
+  <section class="bs-stat-grid">
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Booking Aktif</p>
+      <h3 class="bs-stat-value text-primary" x-text="activeBookings().length"></h3>
+      <p class="bs-subtext mt-2">Booking yang masih berjalan atau menunggu proses.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Booking Selesai</p>
+      <h3 class="bs-stat-value text-success" x-text="countByStatus('selesai')"></h3>
+      <p class="bs-subtext mt-2">Layanan selesai dan tercatat.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Booking Batal</p>
+      <h3 class="bs-stat-value text-error" x-text="countByStatus('dibatalkan')"></h3>
+      <p class="bs-subtext mt-2">Reservasi yang tidak dilanjutkan.</p>
+    </article>
   </section>
 
-  <section
-    class="bg-base-100/20 backdrop-blur-sm rounded-2xl border border-base-content/10 overflow-hidden"
-  >
-    <div
-      class="flex items-center justify-between px-5 py-4 border-b border-base-content/10"
-    >
-      <h3 class="text-xl font-semibold">Booking Tersimpan</h3>
-      <a href="/admin/history" class="text-sm text-primary font-semibold"
-        >Lihat riwayat</a
-      >
+  <section class="bs-table-card">
+    <div class="bs-table-header">
+      <div>
+        <h3 class="text-xl font-bold">Data Booking</h3>
+        <p class="bs-subtext mt-1">
+          Daftar booking yang pernah masuk ke sistem, termasuk booking aktif, selesai, dan dibatalkan.
+        </p>
+      </div>
+
+      <a href="/admin/history" class="bs-link-gold text-sm">
+        Lihat riwayat
+      </a>
     </div>
-    <div class="overflow-x-auto">
-      <table class="table">
+
+    <div class="bs-filter-bar">
+      <div class="bs-filter-row">
+        <input
+          x-model="search"
+          type="text"
+          class="bs-filter-input"
+          placeholder="Cari booking, pelanggan, layanan, atau kapster..."
+        />
+
+        <div class="bs-filter-chip-group">
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'all' ? 'is-active' : ''"
+            @click="statusFilter = 'all'"
+          >
+            Semua
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'menunggu' ? 'is-active' : ''"
+            @click="statusFilter = 'menunggu'"
+          >
+            Menunggu
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'selesai' ? 'is-active' : ''"
+            @click="statusFilter = 'selesai'"
+          >
+            Selesai
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'dibatalkan' ? 'is-active' : ''"
+            @click="statusFilter = 'dibatalkan'"
+          >
+            Dibatalkan
+          </button>
+        </div>
+      </div>
+
+      <p class="bs-subtext">
+        Menampilkan <span class="font-bold text-base-content" x-text="filteredBookings().length"></span>
+        dari <span class="font-bold text-base-content" x-text="bookings.length"></span> booking.
+      </p>
+    </div>
+
+    <template x-if="filteredBookings().length === 0">
+      <div class="bs-empty-state">
+        <h4>Tidak ada booking yang cocok.</h4>
+        <p class="mt-2 text-sm">
+          Coba ubah kata kunci pencarian atau pilih filter status lain.
+        </p>
+      </div>
+    </template>
+
+    <div class="overflow-x-auto" x-show="filteredBookings().length > 0">
+      <table class="bs-data-table">
         <thead>
-          <tr class="text-base-content/60">
+          <tr>
             <th>Booking</th>
             <th>Pelanggan</th>
             <th>Layanan</th>
@@ -64,21 +240,42 @@
             <th>Status</th>
           </tr>
         </thead>
+
         <tbody>
-          <template x-for="booking in bookings" :key="booking.bookingId">
+          <template x-for="booking in filteredBookings()" :key="booking.bookingId">
             <tr>
-              <td class="font-semibold" x-text="booking.bookingId"></td>
-              <td x-text="booking.userName || booking.userEmail"></td>
-              <td x-text="booking.serviceName"></td>
-              <td x-text="booking.barberName"></td>
-              <td x-text="booking.date + ' • ' + booking.time"></td>
-              <td
-                class="max-w-xs text-base-content/70"
-                x-text="booking.catatan || '-' "
-              ></td>
+              <td>
+                <span class="bs-booking-code" x-text="booking.bookingId"></span>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="booking.userName || booking.userEmail || 'Pelanggan'"></div>
+                <div
+                  class="bs-table-secondary"
+                  x-text="booking.userEmail && booking.userName ? booking.userEmail : 'Pelanggan terdaftar'"
+                ></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="booking.serviceName || '-'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="booking.barberName || '-'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="formatDate(booking.date)"></div>
+                <div class="bs-table-secondary" x-text="booking.time || '-'"></div>
+              </td>
+
+              <td class="max-w-xs">
+                <span class="bs-table-secondary" x-text="booking.catatan || '-'"></span>
+              </td>
+
               <td>
                 <span
-                  class="inline-flex px-3 py-1 rounded-full border text-xs font-semibold"
+                  class="bs-status-pill"
                   :class="statusClass(booking.statusBooking)"
                   x-text="statusLabel(booking.statusBooking)"
                 ></span>
@@ -91,49 +288,126 @@
   </section>
 </section>
 
+<script type="application/json" id="bookings-data">
+  <%- safeJson(bookings || []) %>
+</script>
+
 <script>
   function adminBookingsApp() {
     return {
       currentPage: "admin-bookings",
-      bookings: <%- JSON.stringify(bookings || []) %>,
+      bookings: [],
+      search: "",
+      statusFilter: "all",
+
+      init() {
+  const dataEl = document.getElementById("bookings-data");
+
+  try {
+    this.bookings = JSON.parse(dataEl?.textContent || "[]");
+  } catch (error) {
+    console.error("Gagal membaca data booking:", error);
+    this.bookings = [];
+  }
+
+  this.bookings = Array.isArray(this.bookings) ? this.bookings : [];
+},
+
+      activeBookings() {
+        return this.bookings.filter((booking) => {
+          return !["selesai", "dibatalkan"].includes(booking.statusBooking);
+        });
+      },
+
+      countByStatus(status) {
+        return this.bookings.filter((booking) => booking.statusBooking === status).length;
+      },
+
+      filteredBookings() {
+        const keyword = this.search.trim().toLowerCase();
+
+        return this.bookings.filter((booking) => {
+          const normalizedStatus = this.normalizeStatus(booking.statusBooking);
+
+          const matchesStatus =
+            this.statusFilter === "all" || normalizedStatus === this.statusFilter;
+
+          const haystack = [
+            booking.bookingId,
+            booking.userName,
+            booking.userEmail,
+            booking.serviceName,
+            booking.barberName,
+            booking.date,
+            booking.time,
+            booking.catatan,
+            booking.statusBooking,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          const matchesSearch = !keyword || haystack.includes(keyword);
+
+          return matchesStatus && matchesSearch;
+        });
+      },
+
+      normalizeStatus(status) {
+        if (status === "pending") return "menunggu";
+        if (status === "dikonfirmasi" || status === "dalam_proses") return "menunggu";
+        return status || "menunggu";
+      },
 
       statusClass(status) {
         switch (status) {
           case "pending":
-            return "bg-warning/20 text-warning border-warning/30";
+          case "menunggu":
+            return "is-waiting";
+          case "dikonfirmasi":
           case "dalam_proses":
-            return "bg-primary/20 text-primary border-primary/30";
+            return "is-active";
           case "selesai":
-            return "bg-success/20 text-success border-success/30";
+            return "is-done";
           case "dibatalkan":
-            return "bg-error/20 text-error border-error/30";
+            return "is-cancelled";
           default:
-            return "bg-base-300 text-base-content/70";
+            return "is-waiting";
         }
       },
 
       statusLabel(status) {
         switch (status) {
           case "pending":
+          case "menunggu":
             return "Menunggu";
+          case "dikonfirmasi":
+            return "Dikonfirmasi";
           case "dalam_proses":
-            return "Sedang Dikerjakan";
+            return "Dikerjakan";
           case "selesai":
             return "Selesai";
           case "dibatalkan":
             return "Dibatalkan";
           default:
-            return status;
+            return status || "Menunggu";
         }
       },
 
-      refresh() {
-        this.bookings = <%- JSON.stringify(bookings || []) %>;
-      },
+      formatDate(value) {
+        if (!value) return "-";
 
-      init() {
-        this.refresh();
+        const date = new Date(value + "T00:00:00");
+        if (Number.isNaN(date.getTime())) return value;
+
+        return date.toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
       },
     };
   }
 </script>
+
+

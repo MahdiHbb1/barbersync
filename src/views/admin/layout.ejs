@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><%= title %> - BarberSync</title>
 
+    <!-- Apply saved theme before first paint so the admin panel matches the
+         theme chosen on the public side (and avoids a flash of the default). -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("barbersync-theme");
+          if (t) document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+
     <link
       href="https://cdn.jsdelivr.net/npm/daisyui@5"
       rel="stylesheet"
@@ -22,49 +33,1039 @@
     ></script>
 
     <style>
-      body {
-        min-height: 100vh;
-        background:
-          radial-gradient(
-            circle at top left,
-            rgba(59, 130, 246, 0.18),
-            transparent 32%
-          ),
-          radial-gradient(
-            circle at bottom right,
-            rgba(234, 179, 8, 0.16),
-            transparent 30%
-          ),
-          linear-gradient(to bottom right, #020617, #0f172a, #111827);
+      /*
+        Admin design tokens. These now DERIVE from the active DaisyUI theme
+        (--color-* variables) exactly like the public layout, so the admin
+        panel follows the user's chosen theme (coffee / business / dark /
+        pastel / cupcake) instead of being locked to a dark palette. The gold
+        accent simply tracks the theme's primary, so the default `business`
+        theme keeps its original warm look.
+      */
+      :root {
+        --bs-admin-bg: var(--color-base-100);
+        --bs-admin-bg-soft: var(--color-base-200);
+        --bs-admin-surface: var(--color-base-200);
+        --bs-admin-surface-2: var(--color-base-300);
+        --bs-admin-border: color-mix(in oklab, var(--color-base-content) 12%, transparent);
+        --bs-admin-border-strong: color-mix(in oklab, var(--color-primary) 32%, transparent);
+        --bs-admin-text: var(--color-base-content);
+        --bs-admin-muted: color-mix(in oklab, var(--color-base-content) 64%, transparent);
+        --bs-admin-muted-2: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+        --bs-admin-gold: var(--color-primary);
+        --bs-admin-gold-strong: var(--color-primary);
+        --bs-admin-danger: var(--color-error);
+        --bs-admin-success: var(--color-success);
+        --bs-admin-info: var(--color-info);
+        --bs-admin-radius: 14px;
+        --bs-admin-radius-lg: 20px;
+        --bs-admin-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+        --bs-admin-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+        /* Shared aliases used by admin components. */
+        --bs-border: var(--bs-admin-border);
+        --bs-muted: var(--bs-admin-muted);
+        --bs-text: var(--bs-admin-text);
+        --bs-gold: var(--bs-admin-gold);
+        --bs-radius: var(--bs-admin-radius);
+        --bs-radius-lg: var(--bs-admin-radius-lg);
       }
 
-      .btn {
-        border-radius: 12px;
+      /* Keep the dark mood for the dark theme family, switch native controls
+         to light for the light family. */
+      html[data-theme="coffee"],
+      html[data-theme="business"],
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+
+      html[data-theme="pastel"],
+      html[data-theme="cupcake"] {
+        color-scheme: light;
+      }
+
+      body {
+        min-height: 100vh;
+        background-color: var(--color-base-100);
+        background-image:
+          radial-gradient(circle at top left, color-mix(in oklab, var(--color-primary) 9%, transparent), transparent 32rem);
+        background-attachment: fixed;
+        color: var(--bs-admin-text);
+        font-family: var(--bs-admin-font);
       }
 
       [x-cloak] {
         display: none !important;
       }
+
+      .btn {
+        border-radius: var(--bs-admin-radius);
+        min-height: 2.6rem;
+        font-weight: 750;
+        letter-spacing: 0;
+      }
+
+      .btn-primary {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--color-primary-content);
+      }
+
+      .btn-primary:hover {
+        background: color-mix(in oklab, var(--color-primary), black 14%);
+        border-color: color-mix(in oklab, var(--color-primary), black 14%);
+      }
+
+      .bs-admin-shell {
+        min-height: 100vh;
+        display: flex;
+      }
+
+      .bs-admin-sidebar {
+        width: 18.5rem;
+        flex: 0 0 18.5rem;
+        min-height: 100vh;
+        position: sticky;
+        top: 0;
+        display: none;
+        padding: 1rem;
+        border-right: 1px solid var(--bs-admin-border);
+        background: color-mix(in oklab, var(--color-base-100), var(--color-base-content) 2%);
+      }
+
+      .bs-admin-sidebar-inner {
+        width: 100%;
+        min-height: calc(100vh - 2rem);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .bs-brand-kicker {
+        color: var(--bs-admin-gold);
+        font-size: 0.72rem;
+        font-weight: 850;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .bs-brand-title {
+        margin-top: 0.35rem;
+        font-size: 1.6rem;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+      }
+
+      .bs-admin-user {
+        margin-top: 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding: 0.85rem;
+        border: 1px solid var(--bs-admin-border);
+        border-radius: var(--bs-admin-radius-lg);
+        background: color-mix(in oklab, var(--color-base-content) 3.5%, transparent);
+      }
+
+      .bs-admin-avatar {
+        width: 2.55rem;
+        height: 2.55rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+        color: var(--bs-admin-gold);
+        font-weight: 900;
+        flex: 0 0 auto;
+      }
+
+      .bs-admin-nav {
+        margin-top: 1.4rem;
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      .bs-admin-nav-section {
+        margin: 1.35rem 0 0.45rem;
+        padding: 0 0.85rem;
+        color: var(--bs-admin-muted-2);
+        font-size: 0.68rem;
+        font-weight: 850;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .bs-admin-nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.78rem 0.85rem;
+        border-radius: var(--bs-admin-radius);
+        color: var(--bs-admin-muted);
+        transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+      }
+
+      .bs-admin-nav-link:hover {
+        background: color-mix(in oklab, var(--color-base-content) 4.5%, transparent);
+        color: var(--bs-admin-text);
+      }
+
+      .bs-admin-nav-link.is-active {
+        background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+        color: var(--bs-admin-gold);
+        font-weight: 800;
+      }
+
+      .bs-admin-nav-mark {
+        width: 1.82rem;
+        height: 1.82rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: color-mix(in oklab, var(--color-base-content) 4.5%, transparent);
+        color: inherit;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.03em;
+      }
+
+      .bs-admin-sidebar-footer {
+        margin-top: auto;
+        padding-top: 1.25rem;
+        display: grid;
+        gap: 0.7rem;
+      }
+
+      .bs-admin-note {
+        padding: 0.85rem;
+        border: 1px solid var(--bs-admin-border);
+        border-radius: var(--bs-admin-radius-lg);
+        background: color-mix(in oklab, var(--color-base-content) 3%, transparent);
+        color: var(--bs-admin-muted);
+        font-size: 0.82rem;
+        line-height: 1.55;
+      }
+
+      .bs-admin-main {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .bs-admin-mobile-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        padding: 1rem;
+        background: linear-gradient(to bottom, color-mix(in oklab, var(--color-base-100) 96%, transparent), color-mix(in oklab, var(--color-base-100) 72%, transparent));
+        backdrop-filter: blur(16px);
+      }
+
+      .bs-admin-mobile-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.8rem 0.9rem;
+        border: 1px solid var(--bs-admin-border);
+        border-radius: var(--bs-admin-radius-lg);
+        background: color-mix(in oklab, var(--color-base-content) 4%, transparent);
+      }
+
+      .bs-admin-content {
+        width: 100%;
+        max-width: 88rem;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 2rem;
+      }
+
+      .bs-card {
+        border: 1px solid var(--bs-admin-border);
+        border-radius: var(--bs-admin-radius-lg);
+        background: var(--bs-admin-surface);
+        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.14);
+      }
+
+      .bs-card-soft {
+        border: 1px solid var(--bs-admin-border);
+        border-radius: var(--bs-admin-radius-lg);
+        background: color-mix(in oklab, var(--color-base-content) 3.5%, transparent);
+      }
+
+      .bs-link-gold {
+        color: var(--bs-admin-gold);
+        font-weight: 800;
+      }
+
+      .bs-text-muted {
+        color: var(--bs-admin-muted);
+      }
+
+      .bs-text-gold {
+        color: var(--bs-admin-gold);
+      }
+
+      @media (min-width: 1024px) {
+        .bs-admin-sidebar {
+          display: flex;
+        }
+
+        .bs-admin-mobile-header {
+          display: none;
+        }
+
+        .bs-admin-content {
+          padding: 2rem 2.25rem 3rem;
+        }
+      }
+/* Admin tables, actions, and status components */
+
+.bs-admin-main table,
+.admin-main table,
+main table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bs-admin-main thead,
+.admin-main thead,
+main thead {
+  background: color-mix(in oklab, var(--color-base-content) 1.8%, transparent);
+}
+
+.bs-admin-main th,
+.admin-main th,
+main th {
+  color: var(--bs-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-align: left;
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid var(--bs-border);
+  white-space: nowrap;
+}
+
+.bs-admin-main td,
+.admin-main td,
+main td {
+  color: var(--bs-text);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 6%, transparent);
+  vertical-align: middle;
+}
+
+.bs-admin-main tbody tr,
+.admin-main tbody tr,
+main tbody tr {
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.bs-admin-main tbody tr:hover,
+.admin-main tbody tr:hover,
+main tbody tr:hover {
+  background: color-mix(in oklab, var(--color-primary) 3.5%, transparent);
+}
+
+.bs-admin-main .btn,
+.admin-main .btn,
+main .btn {
+  min-height: 2.35rem;
+  border-radius: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: none;
+}
+
+.bs-admin-main .btn-sm,
+.admin-main .btn-sm,
+main .btn-sm {
+  min-height: 2rem;
+  padding-left: 0.85rem;
+  padding-right: 0.85rem;
+  border-radius: 0.7rem;
+  font-size: 0.72rem;
+}
+
+.bs-admin-main .badge,
+.admin-main .badge,
+main .badge {
+  border-radius: 999px;
+  padding: 0.38rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 18%, transparent);
+  background: color-mix(in oklab, var(--color-base-content) 3.5%, transparent);
+  color: var(--bs-muted);
+}
+
+.bs-admin-main .badge-success,
+.admin-main .badge-success,
+main .badge-success {
+  background: color-mix(in oklab, var(--color-success) 16%, transparent);
+  border-color: color-mix(in oklab, var(--color-success) 28%, transparent);
+  color: var(--color-success);
+}
+
+.bs-admin-main .badge-error,
+.admin-main .badge-error,
+main .badge-error {
+  background: color-mix(in oklab, var(--color-error) 16%, transparent);
+  border-color: color-mix(in oklab, var(--color-error) 28%, transparent);
+  color: var(--color-error);
+}
+
+.bs-admin-main .badge-warning,
+.admin-main .badge-warning,
+main .badge-warning {
+  background: color-mix(in oklab, var(--color-primary) 16%, transparent);
+  border-color: color-mix(in oklab, var(--color-primary) 28%, transparent);
+  color: var(--bs-gold);
+}
+
+.bs-admin-main .card,
+.admin-main .card,
+main .card {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-base-content) 1.8%, transparent), color-mix(in oklab, var(--color-base-content) 0.6%, transparent));
+  border: 1px solid var(--bs-border);
+  border-radius: var(--bs-radius-lg);
+  box-shadow: none;
+}
+
+.bs-admin-main .input,
+.bs-admin-main .select,
+.admin-main .input,
+.admin-main .select,
+main .input,
+main .select {
+  min-height: 2.6rem;
+  border-radius: 0.8rem;
+  background: color-mix(in oklab, var(--color-base-content) 3.5%, transparent);
+  border-color: color-mix(in oklab, var(--color-base-content) 14%, transparent);
+}
+
+.bs-admin-main .overflow-x-auto,
+.admin-main .overflow-x-auto,
+main .overflow-x-auto {
+  border-radius: var(--bs-radius-lg);
+}
+
+.bs-admin-main h1,
+.admin-main h1,
+main h1 {
+  letter-spacing: -0.035em;
+}
+
+.bs-admin-main h2,
+.bs-admin-main h3,
+.admin-main h2,
+.admin-main h3,
+main h2,
+main h3 {
+  letter-spacing: -0.015em;
+}
+
+.bs-admin-main p,
+.admin-main p,
+main p {
+  line-height: 1.65;
+}
+
+.bs-admin-main a,
+.admin-main a,
+main a {
+  transition: color 160ms ease, opacity 160ms ease;
+}
+
+.bs-admin-main a:hover,
+.admin-main a:hover,
+main a:hover {
+  color: var(--bs-gold);
+}
+
+@media (max-width: 900px) {
+  .bs-admin-main th,
+  .admin-main th,
+  main th,
+  .bs-admin-main td,
+  .admin-main td,
+  main td {
+    padding: 0.8rem 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  .bs-admin-main .btn,
+  .admin-main .btn,
+  main .btn {
+    min-height: 2.15rem;
+    font-size: 0.72rem;
+  }
+}
+/* Booking components */
+
+.bs-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--bs-admin-border);
+  background: color-mix(in oklab, var(--color-base-content) 1.2%, transparent);
+}
+
+.bs-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.bs-filter-input {
+  width: min(100%, 22rem);
+  min-height: 2.65rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 14%, transparent);
+  border-radius: 0.9rem;
+  background: color-mix(in oklab, var(--color-base-content) 3.5%, transparent);
+  color: var(--bs-admin-text);
+  padding: 0 0.95rem;
+  font-size: 0.86rem;
+}
+
+.bs-filter-input:focus {
+  outline: 2px solid color-mix(in oklab, var(--color-primary) 18%, transparent);
+  border-color: color-mix(in oklab, var(--color-primary) 42%, transparent);
+}
+
+.bs-filter-chip-group {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.bs-filter-chip {
+  min-height: 2.25rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-base-content) 2.8%, transparent);
+  color: var(--bs-admin-muted);
+  font-size: 0.76rem;
+  font-weight: 850;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.bs-filter-chip:hover,
+.bs-filter-chip.is-active {
+  background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  border-color: color-mix(in oklab, var(--color-primary) 34%, transparent);
+  color: var(--bs-admin-gold);
+}
+
+.bs-data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bs-data-table thead th {
+  padding: 0.95rem 1rem;
+  color: var(--bs-admin-muted-2);
+  font-size: 0.75rem;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  text-align: left;
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--color-base-content) 1.8%, transparent);
+}
+
+.bs-data-table tbody td {
+  padding: 1rem;
+  border-top: 1px solid color-mix(in oklab, var(--color-base-content) 5.5%, transparent);
+  color: var(--bs-admin-text);
+  vertical-align: middle;
+}
+
+.bs-data-table tbody tr {
+  transition: background 160ms ease;
+}
+
+.bs-data-table tbody tr:hover {
+  background: color-mix(in oklab, var(--color-primary) 3.5%, transparent);
+}
+
+.bs-booking-code {
+  display: inline-flex;
+  align-items: center;
+  min-width: 4.7rem;
+  color: var(--bs-admin-gold);
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.bs-table-primary {
+  color: var(--bs-admin-text);
+  font-size: 0.88rem;
+  font-weight: 850;
+}
+
+.bs-table-secondary {
+  margin-top: 0.18rem;
+  color: var(--bs-admin-muted-2);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.bs-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.6rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  padding: 0.38rem 0.78rem;
+  font-size: 0.72rem;
+  font-weight: 850;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bs-status-pill.is-waiting {
+  background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  color: var(--bs-admin-gold);
+}
+
+.bs-status-pill.is-active {
+  background: color-mix(in oklab, var(--color-info) 14%, transparent);
+  color: var(--bs-admin-info);
+}
+
+.bs-status-pill.is-done {
+  background: color-mix(in oklab, var(--color-success) 16%, transparent);
+  color: var(--bs-admin-success);
+}
+
+.bs-status-pill.is-cancelled {
+  background: color-mix(in oklab, var(--color-error) 16%, transparent);
+  color: var(--bs-admin-danger);
+}
+
+.bs-empty-state {
+  padding: 2.4rem 1.5rem;
+  text-align: center;
+  color: var(--bs-admin-muted);
+}
+
+.bs-empty-state h4 {
+  color: var(--bs-admin-text);
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+
+@media (max-width: 900px) {
+  .bs-data-table thead th,
+  .bs-data-table tbody td {
+    padding: 0.8rem 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  .bs-filter-row {
+    align-items: stretch;
+  }
+
+  .bs-filter-input {
+    width: 100%;
+  }
+}
+
+/* ===== Shared Admin Page Components ===== */
+
+.bs-admin-content {
+  color: var(--bs-admin-text, #f2eee8);
+}
+
+.bs-page-kicker {
+  margin-bottom: 0.45rem;
+  color: var(--bs-admin-gold, #d6a04a);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+}
+
+.bs-page-title {
+  color: var(--bs-admin-text, #f2eee8);
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 950;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+
+.bs-page-copy {
+  margin-top: 0.75rem;
+  max-width: 56rem;
+  color: var(--bs-admin-muted, #b9aea5);
+  font-size: 0.95rem;
+  line-height: 1.75;
+}
+
+.bs-subtext {
+  color: var(--bs-admin-muted, #a9a099);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.bs-link-gold {
+  color: var(--bs-admin-gold, #d6a04a);
+  font-weight: 850;
+  text-decoration: none;
+}
+
+.bs-link-gold:hover {
+  color: color-mix(in oklab, var(--color-primary), white 12%);
+}
+
+.bs-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.bs-stat-card {
+  min-height: 7.2rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--bs-admin-border, color-mix(in oklab, var(--color-base-content) 12%, transparent));
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--color-base-content) 2.2%, transparent), color-mix(in oklab, var(--color-base-content) 0.6%, transparent)),
+    color-mix(in oklab, var(--color-base-content) 1.2%, transparent);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+}
+
+.bs-stat-label {
+  color: var(--bs-admin-muted, #a9a099);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.bs-stat-value {
+  margin-top: 0.65rem;
+  color: var(--bs-admin-gold, #d6a04a);
+  font-size: 2rem;
+  font-weight: 950;
+  line-height: 1;
+}
+
+.bs-table-card {
+  overflow: hidden;
+  border: 1px solid var(--bs-admin-border, color-mix(in oklab, var(--color-base-content) 12%, transparent));
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--color-base-content) 1.8%, transparent), color-mix(in oklab, var(--color-base-content) 0.4%, transparent)),
+    color-mix(in oklab, var(--color-base-content) 1.2%, transparent);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+}
+
+.bs-table-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem;
+  border-bottom: 1px solid var(--bs-admin-border, color-mix(in oklab, var(--color-base-content) 12%, transparent));
+}
+
+.bs-table-header h3 {
+  color: var(--bs-admin-text, #f2eee8);
+  letter-spacing: -0.02em;
+}
+
+.bs-data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bs-data-table thead th {
+  padding: 0.95rem 1rem;
+  color: var(--bs-admin-muted-2, #7d746e);
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-align: left;
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--color-base-content) 1.8%, transparent);
+}
+
+.bs-data-table tbody td {
+  padding: 1rem;
+  border-top: 1px solid color-mix(in oklab, var(--color-base-content) 5.5%, transparent);
+  color: var(--bs-admin-text, #f2eee8);
+  vertical-align: middle;
+}
+
+.bs-data-table tbody tr {
+  transition: background 160ms ease;
+}
+
+.bs-data-table tbody tr:hover {
+  background: color-mix(in oklab, var(--color-primary) 3.5%, transparent);
+}
+
+.bs-booking-code {
+  display: inline-flex;
+  align-items: center;
+  min-width: 4.7rem;
+  color: var(--bs-admin-gold, #d6a04a);
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.bs-table-primary {
+  color: var(--bs-admin-text, #f2eee8);
+  font-size: 0.88rem;
+  font-weight: 850;
+}
+
+.bs-table-secondary {
+  margin-top: 0.18rem;
+  color: var(--bs-admin-muted-2, #7d746e);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.bs-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.8rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  padding: 0.38rem 0.78rem;
+  font-size: 0.72rem;
+  font-weight: 850;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bs-status-pill.is-waiting {
+  background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  color: var(--bs-admin-gold, #d6a04a);
+}
+
+.bs-status-pill.is-active {
+  background: color-mix(in oklab, var(--color-info) 14%, transparent);
+  color: var(--bs-admin-info, #7fa8d8);
+}
+
+.bs-status-pill.is-done {
+  background: color-mix(in oklab, var(--color-success) 16%, transparent);
+  color: var(--bs-admin-success, #79c28d);
+}
+
+.bs-status-pill.is-cancelled {
+  background: color-mix(in oklab, var(--color-error) 16%, transparent);
+  color: var(--bs-admin-danger, #dd7167);
+}
+
+.bs-empty-state {
+  padding: 2.4rem 1.5rem;
+  text-align: center;
+  color: var(--bs-admin-muted, #a9a099);
+}
+
+.bs-empty-state h4 {
+  color: var(--bs-admin-text, #f2eee8);
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+
+@media (max-width: 900px) {
+  .bs-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bs-table-header {
+    flex-direction: column;
+  }
+
+  .bs-data-table thead th,
+  .bs-data-table tbody td {
+    padding: 0.8rem 0.75rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* ===== Admin Action Buttons ===== */
+
+.bs-action-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.bs-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.1rem;
+  padding: 0.48rem 0.78rem;
+  border-radius: 0.72rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 16%, transparent);
+  font-size: 0.72rem;
+  font-weight: 850;
+  line-height: 1;
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.bs-action-btn:hover {
+  transform: translateY(-1px);
+}
+
+.bs-action-primary {
+  background: var(--bs-admin-gold, #d6a04a);
+  border-color: var(--bs-admin-gold, #d6a04a);
+  color: var(--color-primary-content);
+}
+
+.bs-action-outline {
+  background: transparent;
+  color: var(--bs-admin-text, #f2eee8);
+}
+
+.bs-action-outline:hover {
+  border-color: color-mix(in oklab, var(--color-base-content) 32%, transparent);
+  background: color-mix(in oklab, var(--color-base-content) 4%, transparent);
+}
+
+.bs-action-danger {
+  background: color-mix(in oklab, var(--color-error) 14%, transparent);
+  border-color: color-mix(in oklab, var(--color-error) 28%, transparent);
+  color: var(--bs-admin-danger, #dd7167);
+}
+
+.bs-action-success {
+  background: color-mix(in oklab, var(--color-success) 14%, transparent);
+  border-color: color-mix(in oklab, var(--color-success) 28%, transparent);
+  color: var(--bs-admin-success, #79c28d);
+}
+
+/* Barber management components */
+
+.bs-kapster-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.bs-kapster-card {
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.25rem;
+  border: 1px solid var(--bs-admin-border, color-mix(in oklab, var(--color-base-content) 12%, transparent));
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--color-base-content) 1.8%, transparent), color-mix(in oklab, var(--color-base-content) 0.4%, transparent)),
+    color-mix(in oklab, var(--color-base-content) 1.2%, transparent);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+}
+
+.bs-kapster-avatar {
+  display: inline-flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  color: var(--bs-admin-gold, #d6a04a);
+  font-weight: 950;
+  letter-spacing: 0.02em;
+}
+
+.bs-kapster-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.bs-kapster-meta-item {
+  padding: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  border-radius: 0.9rem;
+  background: color-mix(in oklab, var(--color-base-content) 1.8%, transparent);
+}
+
+.bs-kapster-meta-label {
+  color: var(--bs-admin-muted-2, #7d746e);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.bs-kapster-meta-value {
+  margin-top: 0.25rem;
+  color: var(--bs-admin-text, #f2eee8);
+  font-size: 0.82rem;
+  font-weight: 850;
+}
+
+.bs-toolbar-card {
+  padding: 1.25rem;
+  border: 1px solid var(--bs-admin-border, color-mix(in oklab, var(--color-base-content) 12%, transparent));
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--color-base-content) 1.8%, transparent), color-mix(in oklab, var(--color-base-content) 0.4%, transparent)),
+    color-mix(in oklab, var(--color-base-content) 1.2%, transparent);
+}
+
+.bs-form-label {
+  color: var(--bs-admin-muted, #a9a099);
+  font-size: 0.82rem;
+  font-weight: 850;
+}
+
+.bs-form-help {
+  margin-top: 0.65rem;
+  color: var(--bs-admin-muted, #a9a099);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 1200px) {
+  .bs-kapster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .bs-kapster-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bs-kapster-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
     </style>
   </head>
   <body class="min-h-screen text-base-content">
     <%- include("../partials/storageHelpers") %>
-    <div class="min-h-screen lg:flex" x-data="{drawer:false}">
-      <aside class="hidden lg:flex w-80 shrink-0 p-4">
-        <div
-          class="w-full rounded-[2rem] bg-base-100/20 backdrop-blur-2xl border border-base-content/10 shadow-2xl p-4 flex flex-col"
-        >
-          <div class="px-2 pt-2 pb-6">
-            <p
-              class="text-xs uppercase tracking-[0.4em] text-primary font-semibold"
-            >
-              Admin Panel
-            </p>
-            <h1 class="text-3xl font-bold tracking-tight mt-2">
-              <span class="text-primary">Barber</span>Sync
-            </h1>
+    <div class="bs-admin-shell" x-data="{ drawer: false }">
+      <aside class="bs-admin-sidebar">
+        <div class="bs-admin-sidebar-inner">
+          <div>
+            <p class="bs-brand-kicker">Admin Panel</p>
+            <h1 class="bs-brand-title"><span class="bs-text-gold">Barber</span>Sync</h1>
             <div
-              class="flex items-center gap-3 mt-4 p-3 rounded-2xl bg-base-100/30 border border-base-content/10"
+              class="bs-admin-user"
               x-data="{ user: null }"
               x-init="
                 const u = window.BarberSyncStore?.getCurrentUser() || window.__authUser;
@@ -76,194 +1077,148 @@
               "
             >
               <template x-if="user">
-                <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg shrink-0" x-text="(user.nama || user.name || user.username || '?')[0]"></div>
+                <div class="flex min-w-0 items-center gap-3">
+                  <div class="bs-admin-avatar" x-text="(user.nama || user.name || user.username || '?')[0]"></div>
                   <div class="min-w-0">
-                    <p class="font-semibold text-sm truncate" x-text="user.nama || user.name || user.username"></p>
-                    <p class="text-xs text-base-content/50 capitalize" x-text="user.role"></p>
+                    <p class="truncate text-sm font-bold" x-text="user.nama || user.name || user.username"></p>
+                    <p class="text-xs capitalize bs-text-muted" x-text="user.role"></p>
                   </div>
                 </div>
               </template>
               <template x-if="!user">
-                <p class="text-sm text-base-content/70">Memuat...</p>
+                <p class="text-sm bs-text-muted">Memuat profil...</p>
               </template>
             </div>
-            <p class="text-sm text-base-content/70 mt-2">
-              Kelola antrian, booking, order, dan penggajian dari satu tempat.
-            </p>
           </div>
 
-          <nav class="space-y-2">
-            <a
-              href="/admin"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-dashboard' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >📊 <span>Ringkasan</span></a
-            >
-            <a
-              href="/admin/queue"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-queue' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >⏳ <span>Daftar Antrian</span></a
-            >
-            <a
-              href="/admin/orders"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-orders' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >🧾 <span>Order</span></a
-            >
-            <a
-              href="/admin/bookings"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-bookings' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >📅 <span>Booking</span></a
-            >
-            <a
-              href="/admin/kapster"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-kapster' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >💈 <span>Kapster</span></a
-            >
-            <a
-              href="/admin/schedules"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-schedules' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >🗓️ <span>Jadwal</span></a
-            >
-            <a
-              href="/admin/history"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-history' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >🕒 <span>Riwayat</span></a
-            >
-            <a
-              href="/admin/salary"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-salary' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >💰 <span>Gaji</span></a
-            >
-            <a
-              href="/admin/users"
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 <%= currentPage === 'admin-users' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:text-base-content hover:bg-base-content/5' %>"
-              >👥 <span>Pengguna</span></a
-            >
+          <nav class="bs-admin-nav" aria-label="Menu admin">
+            <p class="bs-admin-nav-section">Operasional</p>
+            <a href="/admin" class="bs-admin-nav-link <%= currentPage === 'admin-dashboard' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">DB</span><span>Ringkasan</span>
+            </a>
+            <a href="/admin/queue" class="bs-admin-nav-link <%= currentPage === 'admin-queue' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">AN</span><span>Daftar Antrian</span>
+            </a>
+            <a href="/admin/orders" class="bs-admin-nav-link <%= currentPage === 'admin-orders' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">OR</span><span>Order</span>
+            </a>
+            <a href="/admin/bookings" class="bs-admin-nav-link <%= currentPage === 'admin-bookings' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">BK</span><span>Booking</span>
+            </a>
+
+            <p class="bs-admin-nav-section">Manajemen</p>
+            <a href="/admin/kapster" class="bs-admin-nav-link <%= currentPage === 'admin-kapster' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">KP</span><span>Kapster</span>
+            </a>
+            <a href="/admin/schedules" class="bs-admin-nav-link <%= currentPage === 'admin-schedules' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">JD</span><span>Jadwal</span>
+            </a>
+            <a href="/admin/users" class="bs-admin-nav-link <%= currentPage === 'admin-users' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">PG</span><span>Pengguna</span>
+            </a>
+            <a href="/admin/history" class="bs-admin-nav-link <%= currentPage === 'admin-history' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">RW</span><span>Riwayat</span>
+            </a>
+            <a href="/admin/salary" class="bs-admin-nav-link <%= currentPage === 'admin-salary' ? 'is-active' : '' %>">
+              <span class="bs-admin-nav-mark">GJ</span><span>Gaji</span>
+            </a>
           </nav>
 
-          <div class="mt-auto pt-6 space-y-3">
-            <button @click="fetch('/api/auth/logout',{method:'POST'}).then(()=>{localStorage.removeItem('barbersync-token');localStorage.removeItem('barbersync-user');window.BarberSyncStore?.clearCurrentUser();window.location.href='/login'})" class="btn btn-ghost btn-block border border-base-content/10"
-              >🚪 Keluar</button
+          <div class="bs-admin-sidebar-footer">
+            <div class="bs-admin-note" x-data="adminTheme()" x-init="init()">
+              <p class="font-bold text-base-content">Tema tampilan</p>
+              <p class="mt-1 mb-2">Ubah tampilan panel agar selaras dengan aplikasi.</p>
+              <select
+                class="select select-bordered w-full"
+                x-model="theme"
+                @change="apply()"
+                aria-label="Pilih tema tampilan"
+              >
+                <option value="business">Business</option>
+                <option value="coffee">Coffee</option>
+                <option value="dark">Dark</option>
+                <option value="pastel">Pastel</option>
+                <option value="cupcake">Cupcake</option>
+              </select>
+            </div>
+            <a href="/" class="btn btn-primary btn-block">Buka Aplikasi</a>
+            <button
+              @click="fetch('/api/auth/logout',{method:'POST'}).then(()=>{localStorage.removeItem('barbersync-token');localStorage.removeItem('barbersync-user');window.BarberSyncStore?.clearCurrentUser();window.location.href='/login'})"
+              class="btn btn-ghost btn-block border border-base-content/10"
             >
-            <a href="/" class="btn btn-primary btn-block"
-              >← Kembali ke Aplikasi</a
-            >
-            <div
-              class="rounded-2xl bg-base-100/10 border border-base-content/10 p-4 text-sm text-base-content/70"
-            >
-              <p class="font-semibold text-base-content mb-1">Mode Demo</p>
-              <p>
-                Semua data di panel ini masih berupa mock data untuk kebutuhan
-                tampilan.
-              </p>
+              Keluar
+            </button>
+            <div class="bs-admin-note">
+              <p class="font-bold text-base-content">Mode operasional</p>
+              <p class="mt-1">Gunakan panel ini untuk memantau layanan harian tanpa mengubah alur kerja existing.</p>
             </div>
           </div>
         </div>
       </aside>
 
-      <div class="flex-1 min-w-0 flex flex-col">
-        <header class="lg:hidden sticky top-0 z-40 px-4 pt-4">
-          <div
-            class="rounded-3xl bg-base-100/25 backdrop-blur-2xl border border-base-content/10 px-4 py-3 flex items-center justify-between shadow-2xl"
-          >
-            <div class="flex items-center gap-3">
-              <button @click="drawer = true" class="btn btn-ghost btn-circle">
-                ☰
-              </button>
-              <div>
-                <p
-                  class="text-[11px] uppercase tracking-[0.35em] text-primary font-semibold"
-                >
-                  Admin Panel
-                </p>
-                <h1 class="text-lg font-bold text-base-content">
-                  <%= title %>
-                </h1>
+      <div class="bs-admin-main">
+        <header class="bs-admin-mobile-header lg:hidden">
+          <div class="bs-admin-mobile-bar">
+            <div class="flex min-w-0 items-center gap-3">
+              <button @click="drawer = true" class="btn btn-ghost btn-sm">Menu</button>
+              <div class="min-w-0">
+                <p class="bs-brand-kicker">Admin Panel</p>
+                <h1 class="truncate text-lg font-bold"><%= title %></h1>
               </div>
             </div>
-            <button @click="fetch('/api/auth/logout',{method:'POST'}).then(()=>{localStorage.removeItem('barbersync-token');localStorage.removeItem('barbersync-user');window.BarberSyncStore?.clearCurrentUser();window.location.href='/login'})" class="btn btn-sm btn-primary">Keluar</button>
+            <button
+              @click="fetch('/api/auth/logout',{method:'POST'}).then(()=>{localStorage.removeItem('barbersync-token');localStorage.removeItem('barbersync-user');window.BarberSyncStore?.clearCurrentUser();window.location.href='/login'})"
+              class="btn btn-primary btn-sm"
+            >
+              Keluar
+            </button>
           </div>
 
-          <!-- Mobile drawer -->
-          <div
-            x-show="drawer"
-            x-transition
-            class="fixed inset-0 z-50 lg:hidden"
-            x-cloak
-          >
-            <div
-              class="absolute inset-0 bg-black/50"
-              @click="drawer = false"
-            ></div>
-            <aside
-              class="absolute left-0 top-0 bottom-0 w-72 bg-base-100/95 backdrop-blur p-4"
-            >
-              <div class="flex items-center justify-between mb-4">
-                <h2 class="font-bold text-lg">Menu Admin</h2>
-                <button @click="drawer = false" class="btn btn-ghost">✕</button>
-              </div>
-              <nav class="space-y-2">
-                <a
-                  href="/admin"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-dashboard' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >📊 Ringkasan</a
-                >
-                <a
-                  href="/admin/queue"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-queue' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >⏳ Daftar Antrian</a
-                >
-                <a
-                  href="/admin/orders"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-orders' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >🧾 Order</a
-                >
-                <a
-                  href="/admin/bookings"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-bookings' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >📅 Booking</a
-                >
-                <a
-                  href="/admin/kapster"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-kapster' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >💈 Kapster</a
-                >
-                <a
-                  href="/admin/schedules"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-schedules' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >🗓️ Jadwal</a
-                >
-                <a
-                  href="/admin/history"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-history' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >🕒 Riwayat</a
-                >
-                <a
-                  href="/admin/salary"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-salary' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >💰 Gaji</a
-                >
-                <a
-                  href="/admin/users"
-                  class="block px-3 py-2 rounded <%= currentPage === 'admin-users' ? 'bg-primary/10 text-primary font-semibold' : 'text-base-content/70 hover:bg-base-content/5' %>"
-                  >👥 Pengguna</a
-                >
-                <div class="mt-4">
-                  <a href="/" class="btn btn-primary w-full"
-                    >← Kembali ke Aplikasi</a
-                  >
+          <div x-show="drawer" x-transition class="fixed inset-0 z-50 lg:hidden" x-cloak>
+            <div class="absolute inset-0 bg-black/60" @click="drawer = false"></div>
+            <aside class="absolute left-0 top-0 bottom-0 w-80 max-w-[86vw] bg-base-100 p-4 shadow-2xl">
+              <div class="mb-5 flex items-center justify-between">
+                <div>
+                  <p class="bs-brand-kicker">BarberSync</p>
+                  <h2 class="text-xl font-bold">Menu Admin</h2>
                 </div>
+                <button @click="drawer = false" class="btn btn-ghost btn-sm">Tutup</button>
+              </div>
+              <nav class="bs-admin-nav">
+                <a href="/admin" class="bs-admin-nav-link <%= currentPage === 'admin-dashboard' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">DB</span><span>Ringkasan</span></a>
+                <a href="/admin/queue" class="bs-admin-nav-link <%= currentPage === 'admin-queue' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">AN</span><span>Daftar Antrian</span></a>
+                <a href="/admin/orders" class="bs-admin-nav-link <%= currentPage === 'admin-orders' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">OR</span><span>Order</span></a>
+                <a href="/admin/bookings" class="bs-admin-nav-link <%= currentPage === 'admin-bookings' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">BK</span><span>Booking</span></a>
+                <a href="/admin/kapster" class="bs-admin-nav-link <%= currentPage === 'admin-kapster' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">KP</span><span>Kapster</span></a>
+                <a href="/admin/schedules" class="bs-admin-nav-link <%= currentPage === 'admin-schedules' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">JD</span><span>Jadwal</span></a>
+                <a href="/admin/history" class="bs-admin-nav-link <%= currentPage === 'admin-history' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">RW</span><span>Riwayat</span></a>
+                <a href="/admin/salary" class="bs-admin-nav-link <%= currentPage === 'admin-salary' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">GJ</span><span>Gaji</span></a>
+                <a href="/admin/users" class="bs-admin-nav-link <%= currentPage === 'admin-users' ? 'is-active' : '' %>"><span class="bs-admin-nav-mark">PG</span><span>Pengguna</span></a>
               </nav>
+              <a href="/" class="btn btn-primary btn-block mt-5">Buka Aplikasi</a>
             </aside>
           </div>
         </header>
 
-        <main
-          class="flex-1 w-full max-w-[90rem] mx-auto px-4 sm:px-5 lg:px-8 py-6 lg:py-8 pb-10"
-        >
+        <main class="bs-admin-content">
           <%- body %>
         </main>
       </div>
     </div>
+
+    <script>
+      function adminTheme() {
+        return {
+          theme: localStorage.getItem("barbersync-theme") || "business",
+          init() {
+            this.apply();
+          },
+          apply() {
+            document.documentElement.setAttribute("data-theme", this.theme);
+            localStorage.setItem("barbersync-theme", this.theme);
+          },
+        };
+      }
+    </script>
   </body>
 </html>

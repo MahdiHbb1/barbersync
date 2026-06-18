@@ -1,63 +1,39 @@
-<div
-  class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-4 lg:hidden"
+<%
+  const page = typeof currentPage !== "undefined" ? currentPage : "";
+  const navItems = [
+    { href: "/", key: "index", label: "Beranda", mark: "BR" },
+    { href: "/booking", key: "booking", label: "Booking", mark: "BK" },
+    { href: "/status", key: "status", label: "Antrian", mark: "AN", primary: true },
+    { href: "/about", key: "about", label: "Profil", mark: "PR" },
+  ];
+%>
+
+<nav
+  class="fixed bottom-4 left-1/2 z-50 w-full max-w-sm -translate-x-1/2 px-4 lg:hidden"
+  aria-label="Navigasi bawah"
 >
-  <div
-    class="flex items-center justify-between px-3 py-3 rounded-[2rem] bg-base-200/20 backdrop-blur border border-base-content/10 shadow-2xl"
-  >
-    <a href="/" class="flex flex-col items-center justify-center w-16">
-      <div
-        class="w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300"
-        :class="'<%= currentPage %>' === 'index' ? 'text-primary bg-primary/10' : 'text-base-content/60'"
-      >
-        🏠
-      </div>
-      <span
-        class="text-[11px] mt-1 transition"
-        :class="'<%= currentPage %>' === 'index' ? 'text-primary font-semibold' : 'text-base-content/50'"
-        >Beranda</span
-      >
-    </a>
+  <div class="rounded-[1.6rem] border border-base-content/10 bg-base-200/95 p-2 shadow-2xl backdrop-blur-xl">
+    <div class="grid grid-cols-4 gap-1">
+      <% navItems.forEach((item) => { 
+        const active = page === item.key;
+      %>
+        <a
+          href="<%= item.href %>"
+          class="group flex min-w-0 flex-col items-center justify-center rounded-2xl px-2 py-2.5 transition-all duration-200 <%= active ? 'bg-primary/12 text-primary' : 'text-base-content/55 hover:bg-base-content/[0.04] hover:text-base-content' %>"
+        >
+          <span
+            class="flex h-9 w-9 items-center justify-center rounded-xl border text-[0.7rem] font-black tracking-tight transition-all duration-200 <%= active ? 'border-primary/35 bg-primary/15 text-primary' : 'border-base-content/10 bg-base-content/[0.035] text-base-content/60 group-hover:border-base-content/20' %>"
+          >
+            <%= item.mark %>
+          </span>
 
-    <a href="/booking" class="flex flex-col items-center justify-center w-16">
-      <div
-        class="w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300"
-        :class="'<%= currentPage %>' === 'booking' ? 'text-primary bg-primary/10' : 'text-base-content/60'"
-      >
-        📅
-      </div>
-      <span
-        class="text-[11px] mt-1 transition"
-        :class="'<%= currentPage %>' === 'booking' ? 'text-primary font-semibold' : 'text-base-content/50'"
-        >Booking</span
-      >
-    </a>
-
-    <a href="/status" class="flex flex-col items-center justify-center w-16">
-      <div
-        class="w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 -mt-8 border-4 border-base-100/30"
-        :class="'<%= currentPage %>' === 'status' ? 'text-primary bg-primary/20 border-primary/30' : 'text-base-content/70 bg-base-300'"
-      >
-        ⏳
-      </div>
-      <span
-        class="text-[11px] mt-1 transition"
-        :class="'<%= currentPage %>' === 'status' ? 'text-primary font-semibold' : 'text-base-content/50'"
-        >Antrian</span
-      >
-    </a>
-
-    <a href="/about" class="flex flex-col items-center justify-center w-16">
-      <div
-        class="w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300"
-        :class="'<%= currentPage %>' === 'about' ? 'text-primary bg-primary/10' : 'text-base-content/60'"
-      >
-        👤
-      </div>
-      <span
-        class="text-[11px] mt-1 transition"
-        :class="'<%= currentPage %>' === 'about' ? 'text-primary font-semibold' : 'text-base-content/50'"
-        >Profil</span
-      >
-    </a>
+          <span
+            class="mt-1 text-[0.68rem] font-bold leading-none <%= active ? 'text-primary' : 'text-base-content/55' %>"
+          >
+            <%= item.label %>
+          </span>
+        </a>
+      <% }) %>
+    </div>
   </div>
-</div>
+</nav>

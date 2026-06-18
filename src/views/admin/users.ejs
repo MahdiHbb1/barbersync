@@ -1,86 +1,165 @@
 <section class="space-y-6" x-data="adminUsersApp()" x-init="init()" x-cloak>
-  <div class="space-y-2">
-    <p class="text-xs uppercase tracking-[0.35em] text-primary font-semibold">
-      Manajemen Akun
+  <header>
+    <p class="bs-page-kicker">Manajemen Akun</p>
+    <h2 class="bs-page-title">Daftar Pengguna</h2>
+    <p class="bs-page-copy">
+      Pantau akun admin, kapster, dan pelanggan yang tersimpan di sistem BarberSync.
     </p>
-    <h2 class="text-3xl lg:text-4xl font-bold">Daftar Pengguna</h2>
-    <p class="text-base-content/70 max-w-3xl">
-      Kelola akun yang tersimpan di browser. Data ini sinkron dengan login,
-      profil, dan pendaftaran.
-    </p>
-  </div>
+  </header>
 
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Total Pengguna</p>
-      <h3
-        class="text-3xl font-bold text-primary mt-2"
-        x-text="users.length"
-      ></h3>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">User</p>
-      <h3
-        class="text-3xl font-bold text-success mt-2"
-        x-text="users.filter((user) => user.role === 'user').length"
-      ></h3>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Admin</p>
-      <h3
-        class="text-3xl font-bold text-info mt-2"
-        x-text="users.filter((user) => user.role === 'admin').length"
-      ></h3>
-    </div>
+  <section class="bs-stat-grid">
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Total Pengguna</p>
+      <h3 class="bs-stat-value" x-text="users.length"></h3>
+      <p class="bs-subtext mt-2">Seluruh akun yang tersimpan.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Pelanggan</p>
+      <h3 class="bs-stat-value text-success" x-text="countRole('user')"></h3>
+      <p class="bs-subtext mt-2">Akun pelanggan yang dapat melakukan booking.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Admin & Kapster</p>
+      <h3 class="bs-stat-value text-info" x-text="countStaff()"></h3>
+      <p class="bs-subtext mt-2">Akun internal untuk operasional layanan.</p>
+    </article>
   </section>
 
-  <section
-    class="bg-base-100/20 backdrop-blur-sm rounded-2xl border border-base-content/10 overflow-hidden"
-  >
-    <div
-      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-4 border-b border-base-content/10"
-    >
+  <section class="bs-table-card">
+    <div class="bs-table-header">
       <div>
-        <h3 class="text-xl font-semibold">Data Pengguna</h3>
-        <p class="text-sm text-base-content/60">
-          Perubahan dari profil akan tampil di sini setelah tersimpan.
+        <h3 class="text-xl font-bold">Data Pengguna</h3>
+        <p class="bs-subtext mt-1">
+          Data akun mengikuti informasi dari login, pendaftaran, dan profil pengguna.
         </p>
       </div>
-      <button class="btn btn-sm btn-primary" @click="refreshUsers()">
+
+      <button type="button" class="bs-action-btn bs-action-outline" @click="refreshUsers()">
         Muat Ulang
       </button>
     </div>
-    <div class="overflow-x-auto">
-      <table class="table">
+
+    <div class="bs-filter-bar">
+      <div class="bs-filter-row">
+        <input
+          x-model="search"
+          type="text"
+          class="bs-filter-input"
+          placeholder="Cari nama, username, email, role, atau telepon..."
+        />
+
+        <div class="bs-filter-chip-group">
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="roleFilter === 'all' ? 'is-active' : ''"
+            @click="roleFilter = 'all'"
+          >
+            Semua
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="roleFilter === 'admin' ? 'is-active' : ''"
+            @click="roleFilter = 'admin'"
+          >
+            Admin
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="roleFilter === 'barber' ? 'is-active' : ''"
+            @click="roleFilter = 'barber'"
+          >
+            Kapster
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="roleFilter === 'user' ? 'is-active' : ''"
+            @click="roleFilter = 'user'"
+          >
+            Pelanggan
+          </button>
+        </div>
+      </div>
+
+      <p class="bs-subtext">
+        Menampilkan <span class="font-bold text-base-content" x-text="filteredUsers().length"></span>
+        dari <span class="font-bold text-base-content" x-text="users.length"></span> pengguna.
+      </p>
+    </div>
+
+    <template x-if="filteredUsers().length === 0">
+      <div class="bs-empty-state">
+        <h4>Pengguna tidak ditemukan.</h4>
+        <p class="mt-2 text-sm">
+          Coba ubah kata kunci pencarian atau pilih filter role lain.
+        </p>
+      </div>
+    </template>
+
+    <div class="overflow-x-auto" x-show="filteredUsers().length > 0">
+      <table class="bs-data-table">
         <thead>
-          <tr class="text-base-content/60">
+          <tr>
             <th>Nama</th>
-            <th>Email</th>
+            <th>Kontak</th>
             <th>Role</th>
             <th>Total Booking</th>
             <th>Aktif Terakhir</th>
             <th>Status</th>
           </tr>
         </thead>
+
         <tbody>
-          <template x-for="user in users" :key="user.email">
+          <template x-for="user in filteredUsers()" :key="user.userId || user.email || user.username">
             <tr>
-              <td class="font-semibold" x-text="user.name"></td>
-              <td x-text="user.email"></td>
-              <td x-text="roleLabel(user.role)"></td>
-              <td x-text="user.bookings"></td>
-              <td x-text="user.lastActive"></td>
+              <td>
+                <div class="flex items-center gap-3">
+                  <div class="bs-kapster-avatar" style="width: 2.45rem; height: 2.45rem; border-radius: 0.85rem;">
+                    <span x-text="initials(user.name || user.nama || user.username)"></span>
+                  </div>
+
+                  <div>
+                    <div class="bs-table-primary" x-text="user.name || user.nama || 'Pengguna'"></div>
+                    <div class="bs-table-secondary" x-text="user.username || '-'"></div>
+                  </div>
+                </div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="user.email || '-'"></div>
+                <div class="bs-table-secondary" x-text="user.phone || '-'"></div>
+              </td>
+
               <td>
                 <span
-                  class="inline-flex px-3 py-1 rounded-full border text-xs font-semibold"
-                  :class="user.statusClass"
-                  x-text="user.statusLabel"
+                  class="bs-status-pill"
+                  :class="roleClass(user.role)"
+                  x-text="roleLabel(user.role)"
+                ></span>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="user.bookings || 0"></div>
+                <div class="bs-table-secondary">Booking tercatat</div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="formatDateTime(user.lastActive)"></div>
+              </td>
+
+              <td>
+                <span
+                  class="bs-status-pill"
+                  :class="statusClass(user.role)"
+                  x-text="user.statusLabel || defaultStatus(user.role)"
                 ></span>
               </td>
             </tr>
@@ -91,29 +170,148 @@
   </section>
 </section>
 
+<script type="application/json" id="users-data">
+  <%- safeJson(users || []) %>
+</script>
+
 <script>
   function adminUsersApp() {
     return {
       currentPage: "admin-users",
-      users: <%- JSON.stringify(users || []) %>,
+      users: [],
+      sourceUsers: [],
+      search: "",
+      roleFilter: "all",
+
+      init() {
+        const dataEl = document.getElementById("users-data");
+
+        try {
+          this.sourceUsers = JSON.parse(dataEl?.textContent || "[]");
+        } catch (error) {
+          console.error("Gagal membaca data pengguna:", error);
+          this.sourceUsers = [];
+        }
+
+        this.sourceUsers = Array.isArray(this.sourceUsers) ? this.sourceUsers : [];
+        this.refreshUsers();
+      },
+
+      refreshUsers() {
+        this.users = [...this.sourceUsers];
+      },
+
+      countRole(role) {
+        return this.users.filter((user) => user.role === role).length;
+      },
+
+      countStaff() {
+        return this.users.filter((user) => ["admin", "barber"].includes(user.role)).length;
+      },
+
+      filteredUsers() {
+        const keyword = this.search.trim().toLowerCase();
+
+        return this.users.filter((user) => {
+          const matchesRole =
+            this.roleFilter === "all" || user.role === this.roleFilter;
+
+          const haystack = [
+            user.userId,
+            user.name,
+            user.nama,
+            user.username,
+            user.email,
+            user.phone,
+            user.role,
+            user.statusLabel,
+            user.lastActive,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          const matchesSearch = !keyword || haystack.includes(keyword);
+
+          return matchesRole && matchesSearch;
+        });
+      },
 
       roleLabel(role) {
         switch (role) {
           case "admin":
             return "Admin";
+          case "barber":
+            return "Kapster";
           case "user":
-            return "User";
+            return "Pelanggan";
           default:
-            return role;
+            return role || "-";
         }
       },
 
-      refreshUsers() {
-        this.users = <%- JSON.stringify(users || []) %>;
+      roleClass(role) {
+        switch (role) {
+          case "admin":
+            return "is-waiting";
+          case "barber":
+            return "is-active";
+          case "user":
+            return "is-done";
+          default:
+            return "is-active";
+        }
       },
 
-      init() {
-        this.refreshUsers();
+      statusClass(role) {
+        switch (role) {
+          case "admin":
+            return "is-waiting";
+          case "barber":
+            return "is-active";
+          case "user":
+            return "is-done";
+          default:
+            return "is-active";
+        }
+      },
+
+      defaultStatus(role) {
+        switch (role) {
+          case "admin":
+            return "Staff";
+          case "barber":
+            return "Kapster";
+          case "user":
+            return "Aktif";
+          default:
+            return "Aktif";
+        }
+      },
+
+      initials(value) {
+        const words = String(value || "PG").trim().split(/\s+/);
+
+        if (words.length === 1) {
+          return words[0].slice(0, 2).toUpperCase();
+        }
+
+        return (words[0][0] + words[1][0]).toUpperCase();
+      },
+
+      formatDateTime(value) {
+        if (!value) return "Baru saja";
+
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return value;
+
+        return date.toLocaleString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
       },
     };
   }

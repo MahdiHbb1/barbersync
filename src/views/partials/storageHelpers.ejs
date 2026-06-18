@@ -1,5 +1,5 @@
 <script type="application/json" id="barbersync-demo-users">
-  <%- JSON.stringify(demoUsers) %>
+  <%- safeJson(demoUsers) %>
 </script>
 <script>
   // Hydrate auth state from HttpOnly cookie on every page load

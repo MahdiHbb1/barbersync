@@ -1,135 +1,145 @@
 <section class="space-y-6" x-data="adminDashboardApp()" x-init="init()" x-cloak>
-  <div class="space-y-2">
-    <span
-      class="inline-flex px-3 py-1 rounded-full bg-base-100/20 backdrop-blur-sm border border-base-content/10 text-xs font-semibold uppercase tracking-[0.3em] text-primary"
-      >Panel Operasional</span
-    >
-    <h2 class="text-3xl lg:text-4xl font-bold text-base-content">
-      Ringkasan Admin BarberSync
-    </h2>
-    <p class="text-base-content/70 max-w-3xl">
-      Pantau status antrian, booking, riwayat transaksi, dan data pengguna dari
-      satu dashboard yang selalu mengikuti data frontend.
-    </p>
+  <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div class="bs-card p-6 lg:p-7">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <span class="inline-flex rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.22em] text-primary">
+            Panel Operasional
+          </span>
+          <h2 class="mt-4 max-w-3xl text-3xl font-black leading-tight tracking-tight lg:text-5xl">
+            Ringkasan kerja harian BarberSync.
+          </h2>
+          <p class="mt-3 max-w-2xl text-sm leading-7 bs-text-muted lg:text-base">
+            Pantau antrian, booking, order, dan data pengguna dari satu tempat tanpa membuka halaman terpisah satu per satu.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a href="/admin/queue" class="btn btn-primary">Kelola Antrian</a>
+          <a href="/admin/bookings" class="btn btn-ghost border border-base-content/10">Cek Booking</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="bs-card p-5">
+      <p class="text-xs font-extrabold uppercase tracking-[0.22em] bs-text-muted">Status Hari Ini</p>
+      <div class="mt-4 grid gap-3">
+        <div class="flex items-center justify-between rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4">
+          <span class="text-sm bs-text-muted">Antrian aktif</span>
+          <strong class="text-xl bs-text-gold" x-text="queue.length"></strong>
+        </div>
+        <div class="flex items-center justify-between rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4">
+          <span class="text-sm bs-text-muted">Booking tercatat</span>
+          <strong class="text-xl" x-text="bookings.length"></strong>
+        </div>
+        <div class="flex items-center justify-between rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4">
+          <span class="text-sm bs-text-muted">Order lunas</span>
+          <strong class="text-xl text-success" x-text="orderPaidCount"></strong>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Antrian Aktif</p>
-      <h3
-        class="text-3xl font-bold text-primary mt-2"
-        x-text="queue.length"
-      ></h3>
-      <p class="text-sm text-base-content/60 mt-1">Sedang menunggu layanan</p>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Booking Hari Ini</p>
-      <h3
-        class="text-3xl font-bold text-base-content mt-2"
-        x-text="bookings.length"
-      ></h3>
-      <p class="text-sm text-base-content/60 mt-1">Terkonfirmasi dan aktif</p>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Order Lunas</p>
-      <h3
-        class="text-3xl font-bold text-success mt-2"
-        x-text="orderPaidCount"
-      ></h3>
-      <p class="text-sm text-base-content/60 mt-1">Pembayaran berhasil</p>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Pengguna Terdata</p>
-      <h3 class="text-3xl font-bold text-info mt-2" x-text="users.length"></h3>
-      <p class="text-sm text-base-content/60 mt-1">Pelanggan dan staf</p>
-    </div>
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="bs-card-soft p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-sm bs-text-muted">Antrian Aktif</p>
+          <h3 class="mt-3 text-4xl font-black bs-text-gold" x-text="queue.length"></h3>
+        </div>
+        <span class="rounded-xl bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">Live</span>
+      </div>
+      <p class="mt-4 text-sm bs-text-muted">Pelanggan yang sedang menunggu atau diproses.</p>
+    </article>
+
+    <article class="bs-card-soft p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-sm bs-text-muted">Booking Hari Ini</p>
+          <h3 class="mt-3 text-4xl font-black" x-text="bookings.length"></h3>
+        </div>
+        <span class="rounded-xl bg-base-content/[0.05] px-2.5 py-1 text-xs font-bold bs-text-muted">Jadwal</span>
+      </div>
+      <p class="mt-4 text-sm bs-text-muted">Booking aktif yang perlu dipantau admin.</p>
+    </article>
+
+    <article class="bs-card-soft p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-sm bs-text-muted">Order Lunas</p>
+          <h3 class="mt-3 text-4xl font-black text-success" x-text="orderPaidCount"></h3>
+        </div>
+        <span class="rounded-xl bg-green-500/10 px-2.5 py-1 text-xs font-bold text-success">Paid</span>
+      </div>
+      <p class="mt-4 text-sm bs-text-muted">Transaksi yang sudah selesai dibayar.</p>
+    </article>
+
+    <article class="bs-card-soft p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-sm bs-text-muted">Pengguna Terdata</p>
+          <h3 class="mt-3 text-4xl font-black text-info" x-text="users.length"></h3>
+        </div>
+        <span class="rounded-xl bg-blue-500/10 px-2.5 py-1 text-xs font-bold text-info">User</span>
+      </div>
+      <p class="mt-4 text-sm bs-text-muted">Pelanggan dan staf yang tersimpan.</p>
+    </article>
   </section>
 
-  <section class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-    <div
-      class="xl:col-span-2 bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-xl font-semibold">Antrian Terbaru</h3>
-        <a href="/admin/queue" class="text-sm text-primary font-semibold"
-          >Lihat semua</a
-        >
+  <section class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+    <div class="bs-card xl:col-span-2 p-5 lg:p-6">
+      <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 class="text-xl font-black">Antrian Terbaru</h3>
+          <p class="mt-1 text-sm bs-text-muted">Prioritaskan pelanggan yang sudah masuk daftar layanan.</p>
+        </div>
+        <a href="/admin/queue" class="bs-link-gold text-sm">Lihat semua</a>
       </div>
+
       <div class="space-y-3">
-        <template x-for="item in queue.slice(0, 3)" :key="item.bookingId">
-          <div
-            class="flex items-center justify-between gap-4 rounded-2xl bg-base-100/10 border border-base-content/10 p-4"
-          >
-            <div>
-              <p
-                class="font-semibold text-base-content"
-                x-text="item.userName || item.userEmail"
-              ></p>
-              <p
-                class="text-sm text-base-content/70"
-                x-text="item.serviceName + ' • ' + item.barberName"
-              ></p>
+        <template x-if="queue.length === 0">
+          <div class="rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-5 text-sm bs-text-muted">
+            Belum ada antrian aktif saat ini.
+          </div>
+        </template>
+        <template x-for="item in queue.slice(0, 4)" :key="item.bookingId">
+          <div class="flex flex-col gap-4 rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <p class="truncate font-bold" x-text="item.userName || item.userEmail"></p>
+              <p class="mt-1 text-sm bs-text-muted" x-text="item.serviceName + ' • ' + item.barberName"></p>
             </div>
-            <div class="text-right">
-              <p
-                class="text-sm text-base-content/60"
-                x-text="'#' + item.nomorAntrian + ' • ' + item.jamBooking"
-              ></p>
-              <span
-                class="inline-flex px-3 py-1 rounded-full border text-xs font-semibold"
-                :class="statusClass(item.statusBooking)"
-                x-text="statusLabel(item.statusBooking)"
-              ></span>
+            <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+              <span class="rounded-full border border-base-content/10 px-3 py-1 text-xs bs-text-muted" x-text="'#' + item.nomorAntrian + ' • ' + item.jamBooking"></span>
+              <span class="inline-flex rounded-full border px-3 py-1 text-xs font-bold" :class="statusClass(item.statusBooking)" x-text="statusLabel(item.statusBooking)"></span>
             </div>
           </div>
         </template>
       </div>
     </div>
 
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10 space-y-4"
-    >
-      <div class="flex items-center justify-between">
-        <h3 class="text-xl font-semibold">Menu Cepat</h3>
-        <span class="text-xs uppercase tracking-[0.3em] text-base-content/50"
-          >Aksi</span
-        >
+    <div class="bs-card p-5 lg:p-6">
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <h3 class="text-xl font-black">Menu Cepat</h3>
+          <p class="mt-1 text-sm bs-text-muted">Akses kerja utama.</p>
+        </div>
+        <span class="text-xs font-extrabold uppercase tracking-[0.22em] bs-text-muted">Aksi</span>
       </div>
-      <div class="grid grid-cols-1 gap-3">
-        <a
-          href="/admin/queue"
-          class="rounded-2xl border border-base-content/10 bg-base-100/10 p-4 hover:border-primary/30 transition-colors"
-        >
-          <p class="font-semibold">Kelola Antrian</p>
-          <p class="text-sm text-base-content/70">
-            Panggil, tahan, atau batalkan urutan layanan
-          </p>
+      <div class="grid gap-3">
+        <a href="/admin/queue" class="group rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4 transition hover:border-primary/30 hover:bg-base-content/[0.05]">
+          <p class="font-bold group-hover:text-primary">Kelola Antrian</p>
+          <p class="mt-1 text-sm bs-text-muted">Panggil, tahan, atau batalkan urutan layanan.</p>
         </a>
-        <a
-          href="/admin/bookings"
-          class="rounded-2xl border border-base-content/10 bg-base-100/10 p-4 hover:border-primary/30 transition-colors"
-        >
-          <p class="font-semibold">Cek Booking</p>
-          <p class="text-sm text-base-content/70">
-            Lihat booking aktif dan status konfirmasi
-          </p>
+        <a href="/admin/bookings" class="group rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4 transition hover:border-primary/30 hover:bg-base-content/[0.05]">
+          <p class="font-bold group-hover:text-primary">Cek Booking</p>
+          <p class="mt-1 text-sm bs-text-muted">Lihat jadwal aktif dan status konfirmasi.</p>
         </a>
-        <a
-          href="/admin/users"
-          class="rounded-2xl border border-base-content/10 bg-base-100/10 p-4 hover:border-primary/30 transition-colors"
-        >
-          <p class="font-semibold">Data Pengguna</p>
-          <p class="text-sm text-base-content/70">
-            Pantau akun yang tersimpan di browser
-          </p>
+        <a href="/admin/schedules" class="group rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4 transition hover:border-primary/30 hover:bg-base-content/[0.05]">
+          <p class="font-bold group-hover:text-primary">Atur Jadwal</p>
+          <p class="mt-1 text-sm bs-text-muted">Pantau slot layanan dan ketersediaan kapster.</p>
+        </a>
+        <a href="/admin/users" class="group rounded-2xl border border-base-content/10 bg-base-content/[0.03] p-4 transition hover:border-primary/30 hover:bg-base-content/[0.05]">
+          <p class="font-bold group-hover:text-primary">Data Pengguna</p>
+          <p class="mt-1 text-sm bs-text-muted">Lihat akun pelanggan dan staf.</p>
         </a>
       </div>
     </div>
@@ -140,10 +150,10 @@
   function adminDashboardApp() {
     return {
       currentPage: "admin-dashboard",
-      queue: <%- JSON.stringify(queue || []) %>,
-      bookings: <%- JSON.stringify(bookings || []) %>,
-      users: <%- JSON.stringify(users || []) %>,
-      orders: <%- JSON.stringify(orders || []) %>,
+      queue: <%- safeJson(queue || []) %>,
+      bookings: <%- safeJson(bookings || []) %>,
+      users: <%- safeJson(users || []) %>,
+      orders: <%- safeJson(orders || []) %>,
 
       get orderPaidCount() {
         return this.orders.filter((order) => order.statusLabel === "Lunas").length;
@@ -160,7 +170,7 @@
           case "dibatalkan":
             return "bg-error/20 text-error border-error/30";
           default:
-            return "bg-base-300 text-base-content/70";
+            return "bg-base-300 text-base-content/70 border-base-content/10";
         }
       },
 
@@ -179,8 +189,7 @@
         }
       },
 
-      init() {
-      },
+      init() {},
     };
   }
 </script>

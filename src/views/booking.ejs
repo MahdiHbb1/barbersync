@@ -1,296 +1,455 @@
-<div 
-  class="flex-1 min-w-0 max-h-screen overflow-scroll" 
-  x-data="bookingApp()" 
-  x-init="init()">
-  <!-- Hero Section -->
-  <div
-    class="relative w-full h-[250px] bg-gradient-to-br from-primary/20 to-base-300 overflow-hidden flex items-center justify-center"
-  >
-    <div class="absolute inset-0 opacity-50"></div>
-    <span
-      class="text-[80px] relative z-10 drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]"
-      >✂️</span
-    >
-    <div
-      class="absolute top-0 left-0 w-full flex justify-between items-center px-5 pt-6 z-20"
-    >
-      <button
-        class="w-10 h-10 rounded-full bg-base-200/80 backdrop-blur-sm border border-white/10 flex items-center justify-center text-base-content hover:text-primary transition-colors"
-        onclick="history.back()"
-      >
-        <-
-      </button>
-      <h1 class="font-['Noto_Serif'] text-[20px] font-bold text-base-content">
-        Booking Layanan
-      </h1>
-      <div class="w-10"></div>
-    </div>
-  </div>
+<div
+  class="flex-1 min-w-0 max-h-screen overflow-y-scroll p-4"
+  x-data="bookingApp()"
+  x-init="init()"
+>
+  <%- include("partials/header", { pageTitle: "Booking Layanan", showBack: true }) %>
 
-  <main class="flex-1 px-5 mt-[-20px] relative z-20 flex flex-col gap-6 pb-32">
-    <!-- Login Required Modal -->
+  <style>
+    .booking-shell {
+      max-width: 90rem;
+      margin-inline: auto;
+    }
+
+    .booking-kicker {
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+    }
+
+    .booking-title {
+      color: var(--bs-text, #f2eee8);
+      font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: -0.055em;
+    }
+
+    .booking-serif {
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .booking-copy {
+      color: var(--bs-muted, #a9a099);
+      line-height: 1.7;
+    }
+
+    .booking-card {
+      border: 1px solid rgba(235, 226, 214, 0.12);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.022), rgba(255, 255, 255, 0.006)),
+        rgba(255, 255, 255, 0.012);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+    }
+
+    .booking-soft {
+      border: 1px solid rgba(235, 226, 214, 0.1);
+      background: rgba(255, 255, 255, 0.018);
+    }
+
+    .booking-step {
+      display: inline-flex;
+      width: 2.25rem;
+      height: 2.25rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.8rem;
+      border: 1px solid rgba(214, 160, 74, 0.24);
+      background: rgba(214, 160, 74, 0.12);
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.75rem;
+      font-weight: 950;
+    }
+
+    .booking-input {
+      min-height: 2.85rem;
+      border: 1px solid rgba(235, 226, 214, 0.14);
+      border-radius: 0.9rem;
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--bs-text, #f2eee8);
+      padding-inline: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .booking-input:focus {
+      outline: 2px solid rgba(214, 160, 74, 0.18);
+      border-color: rgba(214, 160, 74, 0.42);
+    }
+
+    .booking-option {
+      border: 1px solid rgba(235, 226, 214, 0.12);
+      background: rgba(255, 255, 255, 0.018);
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .booking-option:hover {
+      border-color: rgba(214, 160, 74, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .booking-option.is-active {
+      border-color: rgba(214, 160, 74, 0.62);
+      background: rgba(214, 160, 74, 0.11);
+    }
+
+    .booking-mark {
+      display: inline-flex;
+      width: 2.75rem;
+      height: 2.75rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.9rem;
+      border: 1px solid rgba(214, 160, 74, 0.24);
+      background: rgba(214, 160, 74, 0.12);
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.8rem;
+      font-weight: 950;
+      letter-spacing: 0.03em;
+    }
+
+    .booking-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid rgba(235, 226, 214, 0.12);
+      background: rgba(255, 255, 255, 0.025);
+      padding: 0.38rem 0.72rem;
+      color: var(--bs-muted, #a9a099);
+      font-size: 0.72rem;
+      font-weight: 850;
+    }
+
+    .booking-time {
+      min-height: 4.2rem;
+      border-radius: 1rem;
+      border: 1px solid rgba(235, 226, 214, 0.12);
+      background: rgba(255, 255, 255, 0.018);
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .booking-time:not(:disabled):hover {
+      border-color: rgba(214, 160, 74, 0.34);
+      transform: translateY(-1px);
+    }
+
+    .booking-time.is-active {
+      border-color: rgba(214, 160, 74, 0.64);
+      background: rgba(214, 160, 74, 0.12);
+      color: var(--bs-gold, #d6a04a);
+    }
+
+    .booking-time.is-disabled {
+      cursor: not-allowed;
+      opacity: 0.42;
+    }
+  </style>
+
+  <main class="booking-shell px-4 sm:px-5 lg:px-8 py-6 lg:py-10 pb-32 space-y-6">
     <template x-if="!isLoggedIn">
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-        <div class="w-full max-w-md rounded-2xl border-2 border-base-content/10 bg-base-100 p-6 text-center shadow-2xl">
-          <div class="text-4xl mb-3">🔒</div>
-          <h2 class="font-serif text-2xl font-semibold text-base-content">Belum Login</h2>
-          <p class="mt-2 text-sm text-base-content/70">Silakan masuk terlebih dahulu untuk membuat booking.</p>
-          <a href="/login" class="btn btn-primary mt-5 w-full">Masuk ke Akun</a>
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+        <div class="booking-card w-full max-w-md rounded-[1.5rem] p-6 text-center shadow-2xl">
+          <div class="booking-mark mx-auto">IN</div>
+          <h2 class="booking-serif mt-4 text-3xl font-black text-base-content">Login diperlukan</h2>
+          <p class="booking-copy mt-3 text-sm">
+            Silakan masuk terlebih dahulu untuk membuat booking dan memantau status antrian.
+          </p>
+          <a href="/login" class="btn btn-primary mt-6 w-full rounded-xl">
+            Masuk ke Akun
+          </a>
         </div>
       </div>
     </template>
 
-    <!-- Barbershop Info -->
-    <div>
-      <div class="flex justify-between items-start mb-2">
-        <h1
-          class="font-['Noto_Serif'] text-[28px] leading-[36px] font-semibold text-base-content"
-        >
-          Barbersync Premium
+    <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6">
+      <div class="booking-card rounded-[1.65rem] p-6 sm:p-8 lg:p-10">
+        <p class="booking-kicker">Reservasi Layanan</p>
+
+        <h1 class="booking-title booking-serif mt-5">
+          Pilih layanan, kapster, dan waktu booking.
         </h1>
-        <div
-          class="flex items-center bg-base-100/20 backdrop-blur-sm px-3 py-1 rounded-full border-2 border-base-content/10"
-        >
-          <span>⭐</span>
-          <span
-            class="font-[Manrope] text-[14px] font-semibold text-base-content"
-          >
-            4.9
-          </span>
+
+        <p class="booking-copy mt-5 max-w-2xl text-base lg:text-lg">
+          Isi detail booking dengan urut. Sistem akan menampilkan slot yang tersedia berdasarkan tanggal dan kapster yang dipilih.
+        </p>
+
+        <div class="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="booking-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Tanggal</p>
+            <p class="mt-1 font-black text-primary" x-text="selectedDate || '-'"></p>
+          </div>
+
+          <div class="booking-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Kapster</p>
+            <p class="mt-1 font-black text-primary" x-text="selectedBarberName || '-'"></p>
+          </div>
+
+          <div class="booking-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Waktu</p>
+            <p class="mt-1 font-black text-primary" x-text="bookingTime || '-'"></p>
+          </div>
         </div>
       </div>
 
-      <div
-        class="flex items-center gap-3 font-[Manrope] text-[14px] font-semibold text-base-content/70"
-      >
-        <span class="flex items-center gap-1">📍 1.2 km</span>
-        <span class="w-1 h-1 rounded-full bg-base-content/60"></span>
-        <span class="flex items-center gap-1 text-success">✅ Buka</span>
-      </div>
-    </div>
+      <aside class="booking-card rounded-[1.65rem] p-6">
+        <p class="booking-kicker">Ringkasan</p>
 
+        <div class="mt-5 space-y-3">
+          <div class="booking-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Layanan</p>
+            <p class="mt-1 font-black text-base-content" x-text="selectedServiceName || 'Belum dipilih'"></p>
+          </div>
 
-    <!-- Date Selection -->
-    <div class="flex flex-col gap-3">
-      <h2
-        class="font-['Noto_Serif'] text-[22px] font-semibold text-base-content mb-2"
-      >
-        Pilih Tanggal Booking
-      </h2>
-      <div class="bg-base-100/20 backdrop-blur-sm p-4 rounded-2xl border-2 border-base-content/10">
-        <input
-          x-model="selectedDate"
-          :min="minBookingDate"
-          :max="maxBookingDate"
-          type="date"
-          class="input input-bordered w-full bg-base-100/70"
-          @change="loadBookingData(selectedDate)"
-        />
-        <p class="mt-2 text-sm text-base-content/70">
-          Booking tersedia untuk hari ini dan tanggal berikutnya, selama slot masih tersedia.
-        </p>
-      </div>
-    </div>
-   
+          <div class="booking-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Total</p>
+            <p
+              class="mt-1 text-2xl font-black text-primary"
+              x-text="selectedServiceHarga ? 'Rp ' + Number(selectedServiceHarga).toLocaleString('id-ID') : 'Rp 0'"
+            ></p>
+          </div>
 
-    <!-- Messages -->
+          <button
+            @click="submitBooking()"
+            :disabled="!selectedService || !bookingTime || !isLoggedIn"
+            class="btn btn-primary w-full rounded-xl"
+          >
+            Konfirmasi Booking
+          </button>
+
+          <p class="booking-copy text-xs">
+            Pastikan tanggal dan waktu sudah sesuai sebelum mengonfirmasi booking.
+          </p>
+        </div>
+      </aside>
+    </section>
+
     <template x-if="message">
       <div
-        class="alert"
+        class="alert rounded-2xl"
         :class="messageType === 'error' ? 'alert-error' : 'alert-success'"
         x-text="message"
         @click="message = null"
       ></div>
     </template>
 
-    <!-- Service Selection -->
-    <div class="flex flex-col gap-3">
-      <h2
-        class="font-['Noto_Serif'] text-[22px] font-semibold text-base-content mb-2"
-      >
-        Pilih Layanan
-      </h2>
-      <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-      <template x-for="s in services" :key="s.serviceId">
-        <div
-           class="bg-base-100/20 backdrop-blur-sm p-4 rounded-2xl border-2 flex justify-between items-center cursor-pointer transition-colors"
-          :class="selectedService === s.serviceId ? 'border-primary bg-primary/5' : 'border-base-content/10 hover:border-primary/30'"
-          @click="selectedService = s.serviceId; selectedServiceName = s.namaService; selectedServiceHarga = s.harga"
-        >
-          <div class="flex flex-col gap-1">
-            <div
-              class="font-[Manrope] text-[16px] text-base-content font-semibold"
-              x-text="s.namaService"
-            ></div>
-            <div
-              class="font-[Manrope] text-[12px] font-medium text-base-content/70 flex items-center gap-1"
-            >
-              ⏱️
-              <span x-text="s.durasi + ' Min'"></span>
-              <span
-                class="text-base-content/50 ml-1"
-                x-text="s.deskripsi ? '• ' + s.deskripsi : ''"
-              ></span>
-            </div>
-          </div>
-          <div
-            class="font-[Manrope] text-[14px] font-semibold text-primary"
-            x-text="'Rp ' + Number(s.harga).toLocaleString('id-ID')"
-          ></div>
+    <section class="booking-card rounded-[1.65rem] p-5 lg:p-6">
+      <div class="flex items-start gap-4">
+        <span class="booking-step">01</span>
+        <div>
+          <h2 class="text-2xl font-black text-base-content">Pilih tanggal</h2>
+          <p class="booking-copy mt-1 text-sm">
+            Booking tersedia mulai hari ini sampai tujuh hari ke depan, selama slot masih tersedia.
+          </p>
         </div>
-      </template>
-    </div>
-    </div>
+      </div>
 
-    <!-- Barber Selection -->
-    <div class="flex flex-col gap-3">
-      <h2
-        class="font-['Noto_Serif'] text-[22px] font-semibold text-base-content mb-2"
-      >
-        Pilih Kapster
-      </h2>
-      <div
-        class="flex gap-4 overflow-x-auto pb-4 no-scrollbar -mx-5 px-5 snap-x lg:grid lg:grid-cols-5 xl:grid-cols-7 lg:overflow-x-visible lg:mx-0 lg:px-0"
-      >
-        <div
-          class="flex flex-col items-center gap-2 min-w-[72px] snap-start cursor-pointer"
-          :class="selectedBarber === 0 ? 'opacity-100' : 'opacity-60'"
-          @click="setBarber(null, 'Siapa Saja')"
-        >
-          <div
-            class="w-[72px] h-[72px] rounded-full border-2 flex items-center justify-center"
-            :class="selectedBarber === 0 ? 'border-primary shadow-[0_0_15px_rgba(200,151,58,0.2)]' : 'border-transparent bg-base-100/20 backdrop-blur-sm'"
-          >
-            🔀
+      <div class="mt-5">
+        <input
+          x-model="selectedDate"
+          :min="minBookingDate"
+          :max="maxBookingDate"
+          type="date"
+          class="booking-input w-full lg:w-96"
+          @change="loadBookingData(selectedDate)"
+        />
+      </div>
+    </section>
+
+    <section class="booking-card rounded-[1.65rem] p-5 lg:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        <div class="flex items-start gap-4">
+          <span class="booking-step">02</span>
+          <div>
+            <h2 class="text-2xl font-black text-base-content">Pilih layanan</h2>
+            <p class="booking-copy mt-1 text-sm">
+              Pilih jenis layanan yang ingin dibooking.
+            </p>
           </div>
-          <span
-            class="font-[Manrope] text-[12px] font-medium"
-            :class="selectedBarber === 0 ? 'text-primary font-semibold' : 'text-base-content/70'"
-            >Siapa Saja</span
-          >
         </div>
-        <template x-for="b in barbers" :key="b.barberId || b.id">
-          <div
-            class="flex flex-col items-center gap-2 min-w-[72px] snap-start"
-            :class="selectedBarber === (b.barberId || b.id) ? 'opacity-100' : (b.availableToday ? 'opacity-90 cursor-pointer' : 'opacity-40 cursor-not-allowed')"
-            @click="if (b.availableToday) { setBarber(b.barberId || b.id, b.name) }"
+
+        <span class="booking-pill">
+          <span x-text="services.length"></span>&nbsp;layanan tersedia
+        </span>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+        <template x-for="s in services" :key="s.serviceId">
+          <button
+            type="button"
+            class="booking-option rounded-2xl p-4 text-left"
+            :class="selectedService === s.serviceId ? 'is-active' : ''"
+            @click="selectedService = s.serviceId; selectedServiceName = s.namaService; selectedServiceHarga = s.harga"
           >
-            <div
-              class="w-[72px] h-[72px] rounded-full border-2 overflow-hidden flex items-center justify-center text-2xl bg-base-100/20 backdrop-blur-sm"
-              :class="selectedBarber === (b.barberId || b.id) ? 'border-primary shadow-[0_0_15px_rgba(200,151,58,0.2)]' : 'border-transparent'"
-            >
-              <span
-                x-text="(b.name.charAt(0) || '').toUpperCase() + (b.name.charAt(1) || '')"
-              ></span>
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h3 class="font-black text-base-content" x-text="s.namaService"></h3>
+                <p class="booking-copy mt-1 text-xs">
+                  <span x-text="s.durasi + ' menit'"></span>
+                  <span x-text="s.deskripsi ? ' • ' + s.deskripsi : ''"></span>
+                </p>
+              </div>
+
+              <span class="text-sm font-black text-primary" x-text="'Rp ' + Number(s.harga).toLocaleString('id-ID')"></span>
             </div>
-            <span
-              class="font-[Manrope] text-[12px] font-medium"
-              :class="selectedBarber === (b.barberId || b.id) ? 'text-primary font-semibold' : 'text-base-content/70'"
-              x-text="b.name.split(' ')[0]"
-            ></span>
-          </div>
+          </button>
         </template>
       </div>
-    </div>
+    </section>
 
-    <!-- Time Selection -->
-    <div class="flex flex-col gap-3">
-      <h2
-        class="font-['Noto_Serif'] text-[22px] font-semibold text-base-content mb-2"
-      >
-        Pilih Waktu
-      </h2>
-      <p class="text-sm text-base-content/70">
-        Pilih jam dari grid di bawah sesuai tanggal yang sudah dipilih.
-      </p>
+    <section class="booking-card rounded-[1.65rem] p-5 lg:p-6">
+      <div class="flex items-start gap-4">
+        <span class="booking-step">03</span>
+        <div>
+          <h2 class="text-2xl font-black text-base-content">Pilih kapster</h2>
+          <p class="booking-copy mt-1 text-sm">
+            Pilih kapster tertentu atau gunakan opsi siapa saja untuk slot paling fleksibel.
+          </p>
+        </div>
+      </div>
 
-      <!-- Time Slot Availability Grid -->
-      <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-2">
+      <div class="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 gap-3">
+        <button
+          type="button"
+          class="booking-option rounded-2xl p-4 text-center"
+          :class="selectedBarber === 0 ? 'is-active' : ''"
+          @click="setBarber(null, 'Siapa Saja')"
+        >
+          <span class="booking-mark mx-auto">SS</span>
+          <p class="mt-3 text-sm font-black text-base-content">Siapa Saja</p>
+          <p class="booking-copy mt-1 text-xs">Slot fleksibel</p>
+        </button>
+
+        <template x-for="b in barbers" :key="b.barberId || b.id">
+          <button
+            type="button"
+            class="booking-option rounded-2xl p-4 text-center"
+            :class="selectedBarber === (b.barberId || b.id) ? 'is-active' : ''"
+            :disabled="!b.availableToday"
+            @click="if (b.availableToday) { setBarber(b.barberId || b.id, b.name) }"
+          >
+            <span class="booking-mark mx-auto" x-text="initials(b.name)"></span>
+            <p class="mt-3 text-sm font-black text-base-content" x-text="b.name"></p>
+            <p
+              class="mt-1 text-xs font-bold"
+              :class="b.availableToday ? 'text-success' : 'text-error'"
+              x-text="b.availableToday ? 'Tersedia' : 'Tidak tersedia'"
+            ></p>
+          </button>
+        </template>
+      </div>
+    </section>
+
+    <section class="booking-card rounded-[1.65rem] p-5 lg:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        <div class="flex items-start gap-4">
+          <span class="booking-step">04</span>
+          <div>
+            <h2 class="text-2xl font-black text-base-content">Pilih waktu</h2>
+            <p class="booking-copy mt-1 text-sm">
+              Slot waktu mengikuti tanggal dan kapster yang dipilih.
+            </p>
+          </div>
+        </div>
+
+        <span class="booking-pill">
+          <span x-text="availableSlotCount()"></span>&nbsp;slot tersedia
+        </span>
+      </div>
+
+      <div class="mt-5 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-2">
         <template x-for="slot in timeSlotGrid" :key="slot.time">
           <button
+            type="button"
             @click="bookingTime = slot.time"
-            :class="bookingTime === slot.time ? 'bg-primary/10 border-primary text-primary shadow-[0_0_0_1px_rgba(59,130,246,0.25)]' : (slot.available ? 'bg-base-100/20 backdrop-blur-sm border-base-content/10 hover:border-primary' : 'bg-base-300/50 opacity-50 cursor-not-allowed')"
+            :class="[
+              bookingTime === slot.time ? 'is-active' : '',
+              !slot.available ? 'is-disabled' : ''
+            ]"
             :disabled="!slot.available"
-            class="p-3 rounded-2xl border-2 transition-colors text-center"
+            class="booking-time p-3 text-center"
           >
+            <div class="text-sm font-black" x-text="slot.time"></div>
             <div
-              class="font-[Manrope] text-[12px] font-semibold"
-              x-text="slot.time"
-            ></div>
-            <div
-              class="text-[10px] text-base-content/70"
+              class="mt-1 text-[0.68rem] font-bold"
+              :class="slot.available ? 'text-success' : 'text-base-content/40'"
               x-text="slot.available ? 'Tersedia' : 'Penuh'"
             ></div>
           </button>
         </template>
       </div>
-    </div>
+    </section>
 
-    <!-- Catatan -->
-    <div class="flex flex-col gap-3">
-      <h2
-        class="font-['Noto_Serif'] text-[22px] font-semibold text-base-content mb-2"
-      >
-        Catatan (Opsional)
-      </h2>
+    <section class="booking-card rounded-[1.65rem] p-5 lg:p-6">
+      <div class="flex items-start gap-4">
+        <span class="booking-step">05</span>
+        <div>
+          <h2 class="text-2xl font-black text-base-content">Catatan tambahan</h2>
+          <p class="booking-copy mt-1 text-sm">
+            Tambahkan preferensi gaya atau permintaan khusus bila diperlukan.
+          </p>
+        </div>
+      </div>
+
       <textarea
         x-model="catatan"
-        class="textarea textarea-bordered w-full bg-base-100/20 backdrop-blur-sm"
-        placeholder="Contoh: Suka fade, hati-hati di kuping, dll..."
-        rows="2"
+        class="textarea w-full mt-5 min-h-28 rounded-2xl border border-base-content/10 bg-base-content/[0.035]"
+        placeholder="Contoh: fade tipis, rapikan bagian samping, atau catatan khusus lainnya..."
       ></textarea>
-    </div>
+    </section>
 
-    <!-- Booking Summary & Submit -->
-    <div
-      class="bg-base-100/20 backdrop-blur-sm p-6 rounded-2xl border-2 border-base-content/10 bottom-32 lg:bottom-0"
-    >
-      <div class="space-y-3">
-        <div class="flex justify-between text-sm">
-          <span class="text-base-content/70">Layanan:</span>
-          <span
-            class="font-semibold"
-            x-text="selectedServiceName || '-'"
-          ></span>
+    <section class="booking-card rounded-[1.65rem] p-5 lg:p-6 xl:hidden">
+      <h3 class="text-xl font-black text-base-content">Ringkasan Booking</h3>
+
+      <div class="mt-4 space-y-3">
+        <div class="flex justify-between gap-4 text-sm">
+          <span class="text-base-content/60">Layanan</span>
+          <span class="font-black text-base-content text-right" x-text="selectedServiceName || '-'"></span>
         </div>
-        <div class="flex justify-between text-sm">
-          <span class="text-base-content/70">Kapster:</span>
-          <span class="font-semibold" x-text="selectedBarberName || '-'"></span>
+
+        <div class="flex justify-between gap-4 text-sm">
+          <span class="text-base-content/60">Kapster</span>
+          <span class="font-black text-base-content text-right" x-text="selectedBarberName || '-'"></span>
         </div>
-        <div class="flex justify-between text-sm">
-          <span class="text-base-content/70">Tanggal & Waktu:</span>
-          <span
-            class="font-semibold"
-            x-text="bookingTime ? selectedDate + ' ' + bookingTime : '-'"
-          ></span>
+
+        <div class="flex justify-between gap-4 text-sm">
+          <span class="text-base-content/60">Tanggal & Waktu</span>
+          <span class="font-black text-base-content text-right" x-text="bookingTime ? selectedDate + ' ' + bookingTime : '-'"></span>
         </div>
-        <div class="divider my-2"></div>
-        <div class="flex justify-between text-lg">
-          <span class="font-semibold">Total:</span>
+
+        <div class="border-t border-base-content/10 pt-3 flex justify-between gap-4">
+          <span class="font-black text-base-content">Total</span>
           <span
-            class="font-semibold text-primary"
+            class="font-black text-primary"
             x-text="selectedServiceHarga ? 'Rp ' + Number(selectedServiceHarga).toLocaleString('id-ID') : 'Rp 0'"
           ></span>
         </div>
       </div>
+
       <button
         @click="submitBooking()"
-        :disabled="!selectedService || !bookingTime"
-        class="btn btn-primary w-full mt-4"
+        :disabled="!selectedService || !bookingTime || !isLoggedIn"
+        class="btn btn-primary w-full mt-5 rounded-xl"
       >
-        <span>Konfirmasi Booking</span>
+        Konfirmasi Booking
       </button>
-    </div>
+    </section>
   </main>
 
-  <script type="application/json" id="barbers-data"><%- JSON.stringify(barbers || []) %></script>
-  <script type="application/json" id="schedules-data"><%- JSON.stringify(schedules || []) %></script>
+  <script type="application/json" id="booking-page-data">
+    <%- safeJson({
+      date: typeof date !== "undefined" ? date : "",
+      barbers: typeof barbers !== "undefined" ? barbers : [],
+      schedules: typeof schedules !== "undefined" ? schedules : []
+    }) %>
+  </script>
 
   <script>
     function bookingApp() {
       return {
         currentPage: "booking",
-        theme: localStorage.getItem("barbersync-theme") || "coffee",
+        theme: localStorage.getItem("barbersync-theme") || "business",
         minBookingDate: new Date().toISOString().split("T")[0],
         maxBookingDate: (() => {
           const date = new Date();
@@ -328,7 +487,7 @@
         selectedBarber: 0,
         selectedBarberName: "Siapa Saja",
         bookingTime: "",
-        selectedDate: "<%= date || '' %>",
+        selectedDate: "",
         catatan: "",
         message: "",
         messageType: "success",
@@ -344,6 +503,20 @@
           this.theme = value;
           document.documentElement.setAttribute("data-theme", value);
           localStorage.setItem("barbersync-theme", value);
+        },
+
+        initials(value) {
+          const words = String(value || "KP").trim().split(/\s+/);
+
+          if (words.length === 1) {
+            return words[0].slice(0, 2).toUpperCase();
+          }
+
+          return (words[0][0] + words[1][0]).toUpperCase();
+        },
+
+        availableSlotCount() {
+          return this.timeSlotGrid.filter((slot) => slot.available).length;
         },
 
         loadTimeSlots() {
@@ -373,6 +546,10 @@
           this.selectedBarber = barberId || 0;
           this.selectedBarberName = barberName;
           this.loadTimeSlots();
+
+          if (this.bookingTime && !this.timeSlotGrid.some((slot) => slot.time === this.bookingTime && slot.available)) {
+            this.bookingTime = "";
+          }
         },
 
         async loadBookingData(date = this.selectedDate || this.minBookingDate) {
@@ -414,13 +591,13 @@
 
         submitBooking() {
           if (!this.selectedService || !this.bookingTime) {
-            this.message = "Silahkan lengkapi semua field yang diperlukan";
+            this.message = "Silakan lengkapi layanan dan waktu booking terlebih dahulu.";
             this.messageType = "error";
             return;
           }
 
           if (!this.isLoggedIn) {
-            this.message = "Silakan login terlebih dahulu";
+            this.message = "Silakan login terlebih dahulu.";
             this.messageType = "error";
             return;
           }
@@ -474,6 +651,19 @@
         init() {
           this.setTheme(this.theme);
 
+          const pageDataEl = document.getElementById("booking-page-data");
+
+          try {
+            const payload = JSON.parse(pageDataEl?.textContent || "{}");
+            this.selectedDate = payload.date || this.minBookingDate;
+            this.barbers = Array.isArray(payload.barbers) ? payload.barbers : [];
+            this.schedules = Array.isArray(payload.schedules) ? payload.schedules : [];
+          } catch (error) {
+            this.selectedDate = this.minBookingDate;
+            this.barbers = [];
+            this.schedules = [];
+          }
+
           if (!this.selectedDate) {
             this.selectedDate = this.minBookingDate;
           }
@@ -488,20 +678,12 @@
           } catch (e) {}
 
           try {
-            const storedUser = window.BarberSyncStore.getCurrentUser();
+            const storedUser = window.BarberSyncStore?.getCurrentUser();
             if (storedUser && storedUser.username) {
               this.user = storedUser;
             }
           } catch (e) {}
-          try {
-            const barberData = document.getElementById("barbers-data");
-            this.barbers = barberData ? JSON.parse(barberData.textContent || "[]") : [];
-            const scheduleData = document.getElementById("schedules-data");
-            this.schedules = scheduleData ? JSON.parse(scheduleData.textContent || "[]") : [];
-          } catch (e) {
-            this.barbers = [];
-            this.schedules = [];
-          }
+
           this.loadTimeSlots();
 
           if (!this.bookingTime) {
@@ -509,20 +691,21 @@
           }
 
           try {
-            this.userBookings = window.BarberSyncStore.getCurrentUserQueue(this.user);
+            this.userBookings = window.BarberSyncStore?.getCurrentUserQueue(this.user) || [];
           } catch (e) {}
 
           this.fetchFromServer();
-
           this.startPolling();
 
-          this.unsubStore = window.BarberSyncStore.subscribe((key) => {
-            if (!this.user) return;
-            if (!key || key === window.BarberSyncStore.getQueueKey(this.user) || key === "barbersync-queue-index" || key === "barbersync-user") {
-              this.userBookings = window.BarberSyncStore.getCurrentUserQueue(this.user);
-              this.user = window.BarberSyncStore.getCurrentUser();
-            }
-          });
+          try {
+            this.unsubStore = window.BarberSyncStore?.subscribe((key) => {
+              if (!this.user) return;
+              if (!key || key === window.BarberSyncStore.getQueueKey(this.user) || key === "barbersync-queue-index" || key === "barbersync-user") {
+                this.userBookings = window.BarberSyncStore.getCurrentUserQueue(this.user);
+                this.user = window.BarberSyncStore.getCurrentUser();
+              }
+            });
+          } catch (e) {}
         },
       };
     }

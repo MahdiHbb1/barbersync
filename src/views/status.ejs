@@ -1,251 +1,438 @@
 <div
-  class="flex-1 min-w-0 max-h-screen overflow-scroll"
+  class="flex-1 min-w-0 max-h-screen overflow-y-scroll p-4"
   x-data="statusApp()"
   x-init="init()"
 >
-  <main
-    class="flex-1 w-full max-w-5xl mx-auto px-5 py-6 flex flex-col gap-6 pb-32"
-  >
-    <!-- Login Required Modal -->
+  <%- include("partials/header", { pageTitle: "Status Antrian", showBack: false }) %>
+
+  <style>
+    .status-shell {
+      max-width: 78rem;
+      margin-inline: auto;
+    }
+
+    .status-kicker {
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+    }
+
+    .status-title {
+      color: var(--bs-text, #f2eee8);
+      font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: -0.055em;
+    }
+
+    .status-serif {
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .status-copy {
+      color: var(--bs-muted, #a9a099);
+      line-height: 1.7;
+    }
+
+    .status-card {
+      border: 1px solid rgba(235, 226, 214, 0.12);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.022), rgba(255, 255, 255, 0.006)),
+        rgba(255, 255, 255, 0.012);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+    }
+
+    .status-soft {
+      border: 1px solid rgba(235, 226, 214, 0.1);
+      background: rgba(255, 255, 255, 0.018);
+    }
+
+    .status-mark {
+      display: inline-flex;
+      width: 2.65rem;
+      height: 2.65rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.95rem;
+      border: 1px solid rgba(214, 160, 74, 0.24);
+      background: rgba(214, 160, 74, 0.12);
+      color: var(--bs-gold, #d6a04a);
+      font-size: 0.8rem;
+      font-weight: 950;
+      letter-spacing: 0.04em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      padding: 0.38rem 0.72rem;
+      font-size: 0.72rem;
+      font-weight: 850;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .qs-waiting {
+      background: rgba(214, 160, 74, 0.14);
+      color: var(--bs-gold, #d6a04a);
+    }
+
+    .qs-process {
+      background: rgba(127, 168, 216, 0.14);
+      color: #7fa8d8;
+    }
+
+    .qs-done {
+      background: rgba(124, 196, 141, 0.16);
+      color: #79c28d;
+    }
+
+    .qs-cancelled {
+      background: rgba(222, 113, 106, 0.16);
+      color: #dd7167;
+    }
+
+    .queue-tab {
+      border: 1px solid rgba(235, 226, 214, 0.12);
+      background: rgba(255, 255, 255, 0.018);
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .queue-tab:hover {
+      border-color: rgba(214, 160, 74, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .queue-tab.is-active {
+      border-color: rgba(214, 160, 74, 0.62);
+      background: rgba(214, 160, 74, 0.11);
+    }
+
+    .status-progress {
+      width: 100%;
+      height: 0.55rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.065);
+    }
+
+    .status-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--bs-gold, #d6a04a);
+      box-shadow: 0 0 24px rgba(214, 160, 74, 0.32);
+      transition: width 260ms ease;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.9rem;
+      border-bottom: 1px solid rgba(235, 226, 214, 0.08);
+    }
+
+    .status-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+  </style>
+
+  <main class="status-shell px-4 sm:px-5 lg:px-8 py-6 lg:py-10 pb-32 space-y-6">
     <template x-if="!isLoggedIn">
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-      >
-        <div
-          class="w-full max-w-md rounded-2xl border-2 border-base-content/10 bg-base-100 p-6 text-center shadow-2xl"
-        >
-          <div class="text-4xl mb-3">🔒</div>
-          <h2 class="font-serif text-2xl font-semibold text-base-content">
-            Belum Login
-          </h2>
-          <p class="mt-2 text-sm text-base-content/70">
-            Silakan masuk terlebih dahulu untuk melihat antrian.
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+        <div class="status-card w-full max-w-md rounded-[1.5rem] p-6 text-center shadow-2xl">
+          <div class="status-mark mx-auto">IN</div>
+          <h2 class="status-serif mt-4 text-3xl font-black text-base-content">Login diperlukan</h2>
+          <p class="status-copy mt-3 text-sm">
+            Silakan masuk terlebih dahulu untuk melihat status booking dan posisi antrian.
           </p>
-          <a href="/login" class="btn btn-primary mt-5 w-full">Masuk ke Akun</a>
+          <a href="/login" class="btn btn-primary mt-6 w-full rounded-xl">
+            Masuk ke Akun
+          </a>
         </div>
       </div>
     </template>
 
-    <!-- Multi-Booking Tabs -->
-    <!-- <template x-if="queue.length > 0">
-      <div class="flex gap-2 overflow-x-auto pb-2 -mx-5 px-5 lg:mx-0 lg:px-0">
-        <template x-for="(booking, idx) in queue" :key="booking.bookingId">
+    <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_23rem] gap-6">
+      <div class="status-card rounded-[1.65rem] p-6 sm:p-8 lg:p-10">
+        <p class="status-kicker">Status Booking</p>
+
+        <h1 class="status-title status-serif mt-5">
+          Pantau posisi antrian Anda secara real-time.
+        </h1>
+
+        <p class="status-copy mt-5 max-w-2xl text-base lg:text-lg">
+          Cek nomor antrian, status layanan, detail booking, dan estimasi waktu sebelum datang ke lokasi.
+        </p>
+
+        <div class="mt-7 flex flex-col sm:flex-row gap-3">
+          <a href="/booking" class="btn btn-primary rounded-xl px-6">
+            Buat Booking
+          </a>
+
           <button
-            @click="selectedQueueIndex = idx"
-            :class="selectedQueueIndex === idx ? 'bg-primary text-primary-content border-primary' : 'bg-base-100/20 backdrop-blur-sm border-base-content/10'"
-            class="px-4 py-2 rounded-full border-2 font-medium text-sm whitespace-nowrap transition-colors"
+            type="button"
+            class="btn btn-ghost rounded-xl border border-base-content/10 px-6"
+            @click="fetchFromServer()"
           >
-            <span x-text="'Booking #' + (idx + 1)"></span>
+            Muat Ulang
           </button>
-        </template>
+        </div>
       </div>
-    </template> -->
 
-    <!-- Queue Info -->
-    <template x-if="queue.length > 0 && currentQueue">
-      <div>
-        <!-- Current Queue Number -->
-        <section
-          class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden border-2 border-base-content/10"
-        >
-          <div
-            class="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none"
-          ></div>
-          <p class="text-sm font-semibold font-sans text-base-content/70 mb-2">
-            Nomor Antrian Anda
-          </p>
-          <h2
-            class="text-6xl font-bold font-serif text-primary mb-4 drop-shadow-[0_0_15px_rgba(200,151,58,0.3)]"
-            x-text="String(currentQueue.nomorAntrian).padStart(2, '0')"
-          ></h2>
-          <div
-            class="w-full max-w-[200px] h-2 bg-base-300 rounded-full overflow-hidden mb-4"
-          >
-            <div
-              class="h-full bg-primary rounded-full shadow-[0_0_8px_rgba(200,151,58,0.6)]"
-              :style="'width: ' + currentQueue.progress + '%'"
-            ></div>
-          </div>
-          <p
-            class="text-base font-sans text-base-content flex items-center gap-2"
-          >
-            ⏳
-            <span
-              x-text="'Estimasi waktu: ' + currentQueue.estimasiWaktu"
-            ></span>
-          </p>
-        </section>
+      <aside class="status-card rounded-[1.65rem] p-6">
+        <p class="status-kicker">Ringkasan</p>
 
-        <!-- Queue Status Grid -->
-        <section class="grid grid-cols-3 gap-2 sm:gap-3 mt-6">
-          <div
-            class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 flex flex-col items-center justify-center border-2 border-base-content/10"
-          >
-            <span class="text-xs font-sans text-base-content/70 mb-1"
-              >Antrian Sekarang</span
-            >
-            <span
-              class="text-3xl font-semibold font-serif text-base-content"
-              x-text="String(currentQueue.currentNumber).padStart(2, '0')"
-            ></span>
+        <div class="mt-5 space-y-3">
+          <div class="status-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Total booking aktif</p>
+            <p class="mt-1 text-2xl font-black text-primary" x-text="queue.length"></p>
           </div>
-          <div
-            class="bg-primary/10 rounded-lg p-4 flex flex-col items-center justify-center border border-primary/30 relative overflow-hidden shadow-[0_0_10px_rgba(200,151,58,0.1)]"
-          >
-            <div
-              class="absolute -right-2 -top-2 w-8 h-8 bg-primary rounded-full opacity-20 blur-xl"
-            ></div>
-            <span class="text-xs font-sans text-primary mb-1">Anda</span>
-            <span
-              class="text-3xl font-semibold font-serif text-primary"
-              x-text="String(currentQueue.nomorAntrian).padStart(2, '0')"
-            ></span>
-          </div>
-          <div
-            class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 flex flex-col items-center justify-center border-2 border-base-content/10"
-          >
-            <span class="text-xs font-sans text-base-content/70 mb-1"
-              >Sisa Antrian</span
-            >
-            <span
-              class="text-3xl font-semibold font-serif text-base-content"
-              x-text="String(Math.max(0, currentQueue.totalQueue - currentQueue.nomorAntrian)).padStart(2, '0')"
-            ></span>
-          </div>
-        </section>
 
-        <!-- Queue Details -->
-        <section
-          class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 mt-6 border-2 border-base-content/10"
-        >
-          <h3 class="font-semibold font-serif text-lg mb-4 text-base-content">
-            Detail Booking
-          </h3>
-          <div class="space-y-3">
-            <div class="flex justify-between">
-              <span class="text-base-content/70">Layanan:</span>
+          <div class="status-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Booking dipilih</p>
+            <p class="mt-1 font-black text-base-content" x-text="currentQueue ? currentQueue.serviceName : 'Belum ada'"></p>
+          </div>
+
+          <div class="status-soft rounded-2xl p-4">
+            <p class="text-sm text-base-content/60">Status</p>
+            <template x-if="currentQueue">
               <span
-                class="font-semibold"
-                x-text="currentQueue.serviceName"
-              ></span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-base-content/70">Kapster:</span>
-              <span
-                class="font-semibold"
-                x-text="currentQueue.barberName"
-              ></span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-base-content/70">Tanggal:</span>
-              <span
-                class="font-semibold"
-                x-text="formatBookingDate(currentQueue.date)"
-              ></span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-base-content/70">Jam:</span>
-              <span
-                class="font-semibold"
-                x-text="currentQueue.jamBooking"
-              ></span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-base-content/70">Status:</span>
-              <span
-                class="font-semibold px-3 py-1 rounded-full text-sm"
+                class="status-pill mt-2"
                 :class="statusClass(currentQueue.statusBooking)"
                 x-text="statusLabel(currentQueue.statusBooking)"
               ></span>
-            </div>
+            </template>
+            <template x-if="!currentQueue">
+              <p class="mt-1 font-black text-base-content/60">Kosong</p>
+            </template>
           </div>
-        </section>
+        </div>
+      </aside>
+    </section>
 
-        <!-- Actions -->
-        <section class="mt-6 space-y-2">
-          <button class="w-full btn btn-primary" @click="navigateBooking()">
-            ➕ Buat Booking Baru
-          </button>
-          <button
-            class="w-full btn btn-outline"
-            @click="cancelQueue()"
-            :disabled="currentQueue.statusBooking === 'selesai'"
-          >
-            Batalkan Antrian Ini
-          </button>
-        </section>
-      </div>
-    </template>
-
-    <!-- All Queue List -->
-    <template x-if="queue.length > 0">
-      <section
-        class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 border-2 border-base-content/10"
-      >
-        <h3 class="text-xl font-semibold font-serif text-base-content mb-4">
-          Daftar Semua Antrian
-        </h3>
-        <div class="space-y-2">
-          <template x-for="(item, idx) in queue" :key="item.bookingId">
-            <div
+    <template x-if="queue.length > 1">
+      <section class="status-card rounded-[1.65rem] p-4">
+        <div class="flex gap-2 overflow-x-auto">
+          <template x-for="(booking, idx) in queue" :key="booking.bookingId">
+            <button
+              type="button"
               @click="selectedQueueIndex = idx"
-              class="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors"
-              :class="selectedQueueIndex === idx ? 'bg-primary/10 border border-primary/30' : 'bg-base-300/50 hover:bg-base-300'"
+              class="queue-tab rounded-2xl px-4 py-3 text-left min-w-[11rem]"
+              :class="selectedQueueIndex === idx ? 'is-active' : ''"
             >
-              <div class="flex items-center gap-3 flex-1">
-                <span class="text-lg font-bold font-serif text-primary"
-                  >#<span x-text="item.nomorAntrian"></span
-                ></span>
-                <div>
-                  <p
-                    class="text-sm font-semibold"
-                    x-text="item.serviceName"
-                  ></p>
-                  <p
-                    class="text-xs text-base-content/70"
-                    x-text="formatBookingDate(item.date) + ' • ' + item.jamBooking"
-                  ></p>
-                </div>
-              </div>
-              <span
-                class="text-xs font-semibold px-2 py-1 rounded-full"
-                :class="statusClass(item.statusBooking)"
-                x-text="statusLabel(item.statusBooking)"
-              ></span>
-            </div>
+              <p class="text-xs font-black text-primary" x-text="'Booking #' + (idx + 1)"></p>
+              <p class="mt-1 truncate text-sm font-black text-base-content" x-text="booking.serviceName || '-'"></p>
+              <p class="mt-1 text-xs text-base-content/55" x-text="formatBookingDate(booking.date) + ' • ' + booking.jamBooking"></p>
+            </button>
           </template>
         </div>
       </section>
     </template>
 
-    <!-- No Queue State -->
-    <template x-if="queue.length === 0 && !loading">
-      <section
-        class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-6 lg:p-12 flex flex-col items-center justify-center text-center border-2 border-base-content/10"
-      >
-        ⌛
-        <h2 class="text-xl font-serif font-semibold text-base-content mb-2">
-          Tidak Ada Antrian
-        </h2>
-        <p class="text-sm font-sans text-base-content/70 mb-6">
-          Belum ada booking untuk hari ini
-        </p>
-        <a href="/booking" class="btn btn-primary">Booking Sekarang</a>
+    <template x-if="queue.length > 0 && currentQueue">
+      <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-6">
+        <article class="status-card rounded-[1.65rem] p-6 lg:p-8 text-center overflow-hidden relative">
+          <div class="absolute right-[-8rem] bottom-[-8rem] h-72 w-72 rounded-full border border-primary/20"></div>
+
+          <div class="relative z-10">
+            <p class="status-kicker">Nomor Antrian</p>
+
+            <h2
+              class="status-serif mt-6 text-[6rem] lg:text-[8rem] font-black leading-none text-primary"
+              x-text="String(currentQueue.nomorAntrian || 0).padStart(2, '0')"
+            ></h2>
+
+            <div class="status-progress mt-6">
+              <div
+                class="status-progress-fill"
+                :style="'width: ' + queueProgress() + '%'"
+              ></div>
+            </div>
+
+            <p class="status-copy mt-4 text-sm">
+              <span x-text="'Estimasi waktu: ' + (currentQueue.estimasiWaktu || '-')"></span>
+            </p>
+
+            <span
+              class="status-pill mt-5"
+              :class="statusClass(currentQueue.statusBooking)"
+              x-text="statusLabel(currentQueue.statusBooking)"
+            ></span>
+          </div>
+        </article>
+
+        <article class="status-card rounded-[1.65rem] p-6 lg:p-8">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="status-kicker">Detail Booking</p>
+              <h3 class="status-serif mt-3 text-3xl font-black text-base-content">
+                Informasi layanan Anda.
+              </h3>
+            </div>
+
+            <span class="status-mark">BK</span>
+          </div>
+
+          <div class="mt-6">
+            <div class="status-row">
+              <span class="text-base-content/60">Layanan</span>
+              <span class="font-black text-base-content text-right" x-text="currentQueue.serviceName || '-'"></span>
+            </div>
+
+            <div class="status-row">
+              <span class="text-base-content/60">Kapster</span>
+              <span class="font-black text-base-content text-right" x-text="currentQueue.barberName || '-'"></span>
+            </div>
+
+            <div class="status-row">
+              <span class="text-base-content/60">Tanggal</span>
+              <span class="font-black text-base-content text-right" x-text="formatBookingDate(currentQueue.date)"></span>
+            </div>
+
+            <div class="status-row">
+              <span class="text-base-content/60">Jam</span>
+              <span class="font-black text-base-content text-right" x-text="currentQueue.jamBooking || '-'"></span>
+            </div>
+
+            <div class="status-row">
+              <span class="text-base-content/60">Status</span>
+              <span
+                class="status-pill"
+                :class="statusClass(currentQueue.statusBooking)"
+                x-text="statusLabel(currentQueue.statusBooking)"
+              ></span>
+            </div>
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button class="btn btn-primary rounded-xl" @click="navigateBooking()">
+              Buat Booking Baru
+            </button>
+
+            <button
+              class="btn btn-ghost rounded-xl border border-base-content/10"
+              @click="cancelQueue()"
+              :disabled="currentQueue.statusBooking === 'selesai'"
+            >
+              Batalkan Antrian
+            </button>
+          </div>
+        </article>
       </section>
     </template>
 
-    <!-- Loading State -->
+    <template x-if="queue.length > 0 && currentQueue">
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <article class="status-card rounded-2xl p-5">
+          <p class="text-sm text-base-content/60">Antrian Sekarang</p>
+          <p
+            class="mt-2 text-3xl font-black text-base-content"
+            x-text="String(currentQueue.currentNumber || 0).padStart(2, '0')"
+          ></p>
+        </article>
+
+        <article class="status-card rounded-2xl p-5 border-primary/30 bg-primary/10">
+          <p class="text-sm text-primary">Nomor Anda</p>
+          <p
+            class="mt-2 text-3xl font-black text-primary"
+            x-text="String(currentQueue.nomorAntrian || 0).padStart(2, '0')"
+          ></p>
+        </article>
+
+        <article class="status-card rounded-2xl p-5">
+          <p class="text-sm text-base-content/60">Sisa Antrian</p>
+          <p
+            class="mt-2 text-3xl font-black text-base-content"
+            x-text="remainingQueue()"
+          ></p>
+        </article>
+      </section>
+    </template>
+
+    <template x-if="queue.length > 0">
+      <section class="status-card rounded-[1.65rem] p-5 lg:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <p class="status-kicker">Daftar Booking</p>
+            <h3 class="status-serif mt-2 text-3xl font-black text-base-content">
+              Semua antrian aktif
+            </h3>
+          </div>
+
+          <p class="status-copy text-sm">
+            Klik salah satu booking untuk melihat detailnya.
+          </p>
+        </div>
+
+        <div class="mt-5 space-y-2">
+          <template x-for="(item, idx) in queue" :key="item.bookingId">
+            <button
+              type="button"
+              @click="selectedQueueIndex = idx"
+              class="queue-tab w-full rounded-2xl p-4 text-left"
+              :class="selectedQueueIndex === idx ? 'is-active' : ''"
+            >
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="status-mark shrink-0" x-text="'#' + item.nomorAntrian"></span>
+
+                  <div class="min-w-0">
+                    <p class="truncate font-black text-base-content" x-text="item.serviceName || '-'"></p>
+                    <p
+                      class="mt-1 text-xs text-base-content/55"
+                      x-text="formatBookingDate(item.date) + ' • ' + item.jamBooking"
+                    ></p>
+                  </div>
+                </div>
+
+                <span
+                  class="status-pill shrink-0"
+                  :class="statusClass(item.statusBooking)"
+                  x-text="statusLabel(item.statusBooking)"
+                ></span>
+              </div>
+            </button>
+          </template>
+        </div>
+      </section>
+    </template>
+
+    <template x-if="queue.length === 0 && !loading">
+      <section class="status-card rounded-[1.65rem] p-8 lg:p-12 text-center">
+        <span class="status-mark mx-auto">AN</span>
+
+        <h2 class="status-serif mt-5 text-3xl font-black text-base-content">
+          Belum ada antrian aktif.
+        </h2>
+
+        <p class="status-copy mt-3 max-w-lg mx-auto">
+          Setelah membuat booking, status layanan dan nomor antrian akan tampil di halaman ini.
+        </p>
+
+        <a href="/booking" class="btn btn-primary rounded-xl mt-6">
+          Booking Sekarang
+        </a>
+      </section>
+    </template>
+
     <template x-if="loading">
       <div class="flex justify-center py-12">
         <span class="loading loading-spinner loading-lg text-primary"></span>
       </div>
     </template>
 
-    <!-- Messages -->
     <template x-if="message">
       <div class="toast toast-top toast-end z-50">
         <div
-          class="alert"
+          class="alert rounded-2xl"
           :class="messageType === 'error' ? 'alert-error' : 'alert-success'"
           x-text="message"
           @click="message = null"
@@ -258,7 +445,7 @@
     function statusApp() {
       return {
         currentPage: "status",
-        theme: localStorage.getItem("barbersync-theme") || "coffee",
+        theme: localStorage.getItem("barbersync-theme") || "business",
         queue: [],
         user: null,
         selectedQueueIndex: 0,
@@ -285,15 +472,15 @@
             case "menunggu":
             case "dikonfirmasi":
             case "pending":
-              return "bg-warning/20 text-warning border border-warning/30";
+              return "qs-waiting";
             case "dalam_proses":
-              return "bg-primary/20 text-primary border border-primary/30";
+              return "qs-process";
             case "selesai":
-              return "bg-success/20 text-success border border-success/30";
+              return "qs-done";
             case "dibatalkan":
-              return "bg-error/20 text-error border border-error/30";
+              return "qs-cancelled";
             default:
-              return "bg-base-300 text-base-content/70";
+              return "qs-waiting";
           }
         },
 
@@ -311,7 +498,7 @@
             case "dibatalkan":
               return "Dibatalkan";
             default:
-              return status;
+              return status || "Menunggu";
           }
         },
 
@@ -330,6 +517,34 @@
           });
         },
 
+        queueProgress() {
+          if (!this.currentQueue) return 0;
+
+          const value = Number(this.currentQueue.progress || 0);
+          if (Number.isFinite(value) && value > 0) {
+            return Math.min(100, Math.max(0, value));
+          }
+
+          const total = Number(this.currentQueue.totalQueue || 0);
+          const current = Number(this.currentQueue.currentNumber || 0);
+          const mine = Number(this.currentQueue.nomorAntrian || 0);
+
+          if (!total || !mine) return 0;
+          if (mine <= current) return 100;
+
+          return Math.min(100, Math.max(8, (current / mine) * 100));
+        },
+
+        remainingQueue() {
+          if (!this.currentQueue) return "00";
+
+          const total = Number(this.currentQueue.totalQueue || 0);
+          const mine = Number(this.currentQueue.nomorAntrian || 0);
+          const remaining = Math.max(0, total - mine);
+
+          return String(remaining).padStart(2, "0");
+        },
+
         async fetchFromServer() {
           if (!this.user) return;
           try {
@@ -338,9 +553,11 @@
             const data = await res.json();
             if (data.ok && data.queue) {
               window.BarberSyncStore.upsertQueueEntry(data.queue, this.user);
+              this.queue = window.BarberSyncStore.getCurrentUserQueue(this.user) || [];
             } else if (data.ok && !data.queue) {
               if (this.queue.length > 0) {
                 window.BarberSyncStore.removeCurrentUserQueue(this.user);
+                this.queue = [];
               }
             }
           } catch (e) {}
@@ -355,15 +572,21 @@
         async cancelQueue() {
           if (!this.currentQueue) return;
           if (!confirm("Yakin ingin membatalkan antrian ini?")) return;
+
           const rawId =
             this.currentQueue.rawBookingId || this.currentQueue.bookingId;
+
           try {
             const res = await fetch("/api/bookings/" + rawId + "/cancel", {
               method: "PATCH",
             });
+
             const data = await res.json();
+
             if (data.ok) {
               this.message = "Antrian berhasil dibatalkan";
+              this.messageType = "success";
+
               setTimeout(() => {
                 window.BarberSyncStore.removeCurrentUserQueue(this.user);
                 this.queue = [];
@@ -382,34 +605,34 @@
           this.setTheme(this.theme);
 
           try {
-            const storedUser = window.BarberSyncStore.getCurrentUser();
+            const storedUser = window.BarberSyncStore?.getCurrentUser();
             if (storedUser && storedUser.username) {
               this.user = storedUser;
+              this.queue = window.BarberSyncStore.getCurrentUserQueue(this.user) || [];
             }
           } catch (e) {}
 
           this.fetchFromServer();
-
           this.startPolling();
 
-          this.unsubStore = window.BarberSyncStore.subscribe((key) => {
-            if (!this.user) return;
-            if (
-              !key ||
-              key === window.BarberSyncStore.getQueueKey(this.user) ||
-              key === "barbersync-queue-index" ||
-              key === "barbersync-user"
-            ) {
-              this.user = window.BarberSyncStore.getCurrentUser();
-              this.queue = window.BarberSyncStore.getCurrentUserQueue(
-                this.user,
-              );
-              this.selectedQueueIndex = Math.min(
-                this.selectedQueueIndex,
-                Math.max(0, this.queue.length - 1),
-              );
-            }
-          });
+          try {
+            this.unsubStore = window.BarberSyncStore?.subscribe((key) => {
+              if (!this.user) return;
+              if (
+                !key ||
+                key === window.BarberSyncStore.getQueueKey(this.user) ||
+                key === "barbersync-queue-index" ||
+                key === "barbersync-user"
+              ) {
+                this.user = window.BarberSyncStore.getCurrentUser();
+                this.queue = window.BarberSyncStore.getCurrentUserQueue(this.user) || [];
+                this.selectedQueueIndex = Math.min(
+                  this.selectedQueueIndex,
+                  Math.max(0, this.queue.length - 1)
+                );
+              }
+            });
+          } catch (e) {}
         },
       };
     }
