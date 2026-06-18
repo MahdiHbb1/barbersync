@@ -2,7 +2,7 @@
 <script>
   (function(){
     try {
-      var booking = <%- JSON.stringify(booking) %>;
+      var booking = <%- safeJson(booking) %>;
       var store = window.BarberSyncStore;
       if (store) {
         var user = store.getCurrentUser();

@@ -207,7 +207,6 @@
               return payload;
             })
             .then((result) => {
-              localStorage.setItem("barbersync-token", result.token);
               localStorage.setItem("barbersync-user", JSON.stringify(result.user));
               if (window.BarberSyncStore?.setCurrentUser) {
                 window.BarberSyncStore.setCurrentUser(result.user);

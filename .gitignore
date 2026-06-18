@@ -1,2 +1,26 @@
-.env
+# Dependencies
 node_modules/
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# Runtime database (never commit live data)
+src/db/*.sqlite
+src/db/*.sqlite.backup
+src/db/*.db
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

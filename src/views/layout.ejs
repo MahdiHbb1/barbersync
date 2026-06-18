@@ -1,9 +1,19 @@
 <!DOCTYPE html>
-<html data-theme="cupcake" lang="en">
+<html data-theme="business" lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
+    <title><%= typeof title !== 'undefined' ? title + ' - BarberSync' : 'BarberSync' %></title>
+
+    <!-- Apply saved theme before first paint to avoid a flash of the default theme -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("barbersync-theme");
+          if (t) document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- CDN DaisyUI -->
     <link
@@ -28,59 +38,404 @@
     ></script>
 
     <style>
-      /* LIGHT */
-      [data-theme="pastel"] body,
-      [data-theme="cupcake"] body,
-      [data-theme="corporate"] body {
-        background:
-          radial-gradient(
-            circle at top left,
-            rgba(96, 165, 250, 0.25),
-            transparent 35%
-          ),
-          radial-gradient(
-            circle at bottom right,
-            rgba(168, 85, 247, 0.18),
-            transparent 35%
-          ),
-          linear-gradient(to bottom right, #f8fafc, #eef2ff, #dbeafe);
+      /* Shared design tokens derived from the active DaisyUI theme. */
+      :root {
+        /* Base surfaces follow the theme */
+        --bs-bg: var(--color-base-100);
+        --bs-bg-soft: var(--color-base-200);
+        --bs-surface: var(--color-base-200);
+        --bs-surface-2: var(--color-base-300);
 
-        min-height: 100vh;
+        /* Borders / lines: tinted with the theme's content color */
+        --bs-border: color-mix(in oklab, var(--color-base-content) 12%, transparent);
+        --bs-border-strong: color-mix(in oklab, var(--color-primary) 34%, transparent);
+
+        /* Text follows the theme's content color */
+        --bs-text: var(--color-base-content);
+        --bs-muted: color-mix(in oklab, var(--color-base-content) 64%, transparent);
+        --bs-muted-2: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+
+        /* Brand accent now tracks the active theme's primary */
+        --bs-gold: var(--color-primary);
+        --bs-gold-strong: var(--color-primary);
+
+        /* Semantic accents map straight onto DaisyUI tokens */
+        --bs-success: var(--color-success);
+        --bs-warning: var(--color-warning);
+        --bs-danger: var(--color-error);
+        --bs-info: var(--color-info);
+
+        /* Theme-aware elevation helpers. */
+        --bs-elev-1: color-mix(in oklab, var(--color-base-100), var(--color-base-content) 4%);
+        --bs-elev-2: color-mix(in oklab, var(--color-base-100), var(--color-base-content) 8%);
+        --bs-tint-primary: color-mix(in oklab, var(--color-primary) 12%, transparent);
+        --bs-tint-content: color-mix(in oklab, var(--color-base-content) 6%, transparent);
+        --bs-sheen: linear-gradient(180deg, color-mix(in oklab, var(--color-base-content) 3%, transparent), transparent 62%);
+
+        --bs-space-1: 0.25rem;
+        --bs-space-2: 0.5rem;
+        --bs-space-3: 0.75rem;
+        --bs-space-4: 1rem;
+        --bs-space-5: 1.25rem;
+        --bs-space-6: 1.5rem;
+        --bs-space-8: 2rem;
+        --bs-radius-sm: 8px;
+        --bs-radius: 12px;
+        --bs-radius-lg: 16px;
+        --bs-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
+        --bs-shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.16);
+        --bs-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --bs-display: Georgia, "Times New Roman", serif;
       }
 
-      /* DARK */
-      [data-theme="dark"] body,
-      [data-theme="night"] body,
-      [data-theme="business"] body {
-        background:
-          radial-gradient(
-            circle at top left,
-            rgba(59, 130, 246, 0.18),
-            transparent 35%
-          ),
-          radial-gradient(
-            circle at bottom right,
-            rgba(139, 92, 246, 0.16),
-            transparent 35%
-          ),
-          linear-gradient(to bottom right, #020617, #111827, #1e1b4b);
+      /* Dark theme controls */
+      html[data-theme="coffee"],
+      html[data-theme="business"],
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
 
+      /* Light theme controls */
+      html[data-theme="pastel"],
+      html[data-theme="cupcake"] {
+        color-scheme: light;
+        --bs-shadow: 0 18px 45px color-mix(in oklab, var(--color-base-content) 13%, transparent);
+        --bs-shadow-soft: 0 12px 28px color-mix(in oklab, var(--color-base-content) 9%, transparent);
+      }
+
+      body {
         min-height: 100vh;
+        background-color: var(--color-base-100);
+        background-image:
+          radial-gradient(circle at top left, color-mix(in oklab, var(--color-primary) 10%, transparent), transparent 34rem);
+        background-attachment: fixed;
+        color: var(--bs-text);
+        font-family: var(--bs-font);
       }
 
       .btn {
-        border-radius: 12px;
+        border-radius: var(--bs-radius);
+        min-height: 2.75rem;
+        font-weight: 700;
+        letter-spacing: 0;
+      }
+
+      /* Primary button now follows the theme's primary / primary-content
+         so contrast is correct on every theme. */
+      .btn-primary {
+        background-color: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--color-primary-content);
+      }
+
+      .btn-primary:hover {
+        background-color: color-mix(in oklab, var(--color-primary), black 14%);
+        border-color: color-mix(in oklab, var(--color-primary), black 14%);
+      }
+
+      .input,
+      .textarea,
+      .select {
+        border-radius: var(--bs-radius);
+        border-color: var(--bs-border);
+        background-color: color-mix(in oklab, var(--color-base-content) 4%, var(--color-base-100));
+        color: var(--bs-text);
+      }
+
+      .input:focus,
+      .textarea:focus,
+      .select:focus {
+        border-color: var(--bs-border-strong);
+        outline: 2px solid color-mix(in oklab, var(--color-primary) 22%, transparent);
+        outline-offset: 0;
+      }
+
+      .bs-header {
+        background-color: var(--bs-surface);
+        background-image: var(--bs-sheen);
+        border: 1px solid var(--bs-border);
+        border-radius: var(--bs-radius-lg);
+        box-shadow: var(--bs-shadow-soft);
+        font-family: var(--bs-font);
+      }
+
+      .bs-header-brand {
+        color: var(--bs-gold);
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .bs-sidebar-shell {
+        background-color: var(--color-base-100);
+        border-right: 1px solid var(--bs-border);
+        box-shadow: none;
+      }
+
+      .bs-sidebar-panel {
+        background-color: var(--bs-surface);
+        background-image: var(--bs-sheen);
+        border: 1px solid var(--bs-border);
+        border-radius: var(--bs-radius-lg);
+      }
+
+      .bs-user-card,
+      .bs-card {
+        background-color: var(--bs-surface);
+        background-image: var(--bs-sheen);
+        border: 1px solid var(--bs-border);
+        border-radius: var(--bs-radius-lg);
+        box-shadow: var(--bs-shadow-soft);
+      }
+
+      .bs-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        border-radius: var(--bs-radius);
+        padding: 0.75rem 0.9rem;
+        color: var(--bs-muted);
+        transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+      }
+
+      .bs-nav-item:hover {
+        background: var(--bs-tint-content);
+        color: var(--bs-text);
+      }
+
+      .bs-nav-item.is-active {
+        background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+        color: var(--color-primary);
+        font-weight: 750;
+      }
+
+      .bs-nav-mark {
+        width: 1.75rem;
+        height: 1.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--bs-radius-sm);
+        background: var(--bs-tint-content);
+        color: inherit;
+        font-size: 0.72rem;
+        font-weight: 800;
+      }
+
+      .bs-auth-page {
+        width: 100%;
+        min-height: calc(100vh - 1rem);
+        padding: var(--bs-space-4);
+      }
+
+      .bs-auth-shell {
+        min-height: calc(100vh - 2rem);
+        display: grid;
+        grid-template-columns: minmax(0, 0.92fr) minmax(420px, 1.08fr);
+        overflow: hidden;
+        background-color: var(--color-base-100);
+        border: 1px solid var(--bs-border);
+        border-radius: 24px;
+        box-shadow: var(--bs-shadow);
+      }
+
+      .bs-auth-form {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(2rem, 6vw, 5rem);
+      }
+
+      .bs-auth-panel {
+        width: min(100%, 440px);
+      }
+
+      .bs-auth-brand {
+        color: var(--bs-gold);
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .bs-auth-title {
+        margin-top: 1rem;
+        color: var(--bs-text);
+        font-size: clamp(2rem, 4vw, 2.85rem);
+        font-weight: 850;
+        line-height: 1.05;
+      }
+
+      .bs-auth-copy {
+        margin-top: 0.75rem;
+        color: var(--bs-muted);
+        line-height: 1.7;
+      }
+
+      .bs-auth-card {
+        margin-top: 2rem;
+        display: grid;
+        gap: 1rem;
+      }
+
+      .bs-auth-link {
+        color: var(--bs-gold);
+        font-weight: 750;
+      }
+
+      .bs-auth-aside {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(2rem, 5vw, 4.5rem);
+        background-color: var(--color-base-200);
+        background-image:
+          linear-gradient(160deg, color-mix(in oklab, var(--color-primary) 16%, transparent), transparent 34%),
+          var(--bs-sheen);
+        border-left: 1px solid var(--bs-border);
+      }
+
+      .bs-auth-aside::after {
+        content: "";
+        position: absolute;
+        right: -6rem;
+        bottom: -6rem;
+        width: 22rem;
+        height: 22rem;
+        border: 1px solid color-mix(in oklab, var(--color-primary) 18%, transparent);
+        border-radius: 999px;
+      }
+
+      .bs-auth-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        position: relative;
+        z-index: 1;
+      }
+
+      .bs-auth-stat {
+        background: var(--bs-tint-content);
+        border: 1px solid var(--bs-border);
+        border-radius: var(--bs-radius-lg);
+        padding: 1rem;
+      }
+
+      .bs-auth-demo {
+        margin-top: 1.25rem;
+        padding: 1rem;
+        color: var(--bs-muted);
+      }
+
+      .bs-muted {
+        color: var(--bs-muted);
+      }
+
+      .bs-gold {
+        color: var(--bs-gold);
       }
 
       [x-cloak] {
         display: none !important;
       }
-    </style>
+
+      @media (max-width: 1023px) {
+        .bs-auth-shell {
+          grid-template-columns: 1fr;
+        }
+
+        .bs-auth-aside {
+          display: none;
+        }
+
+        .bs-auth-form {
+          padding: 2rem 1.25rem 6rem;
+        }
+      }
+    
+      /* BARBERSYNC GLOBAL BADGE SYSTEM
+         Pills now derive from the active DaisyUI theme's semantic tokens, so
+         they keep enough contrast on dark (coffee/business/dark) AND light
+         (pastel/cupcake) themes instead of being locked to a dark palette. */
+      :root {
+        --bs-pill-success-bg: color-mix(in oklab, var(--color-success) 16%, transparent);
+        --bs-pill-success-border: color-mix(in oklab, var(--color-success) 42%, transparent);
+        --bs-pill-success-text: var(--color-success);
+
+        --bs-pill-warning-bg: color-mix(in oklab, var(--color-warning) 16%, transparent);
+        --bs-pill-warning-border: color-mix(in oklab, var(--color-warning) 46%, transparent);
+        --bs-pill-warning-text: var(--color-warning);
+
+        --bs-pill-danger-bg: color-mix(in oklab, var(--color-error) 16%, transparent);
+        --bs-pill-danger-border: color-mix(in oklab, var(--color-error) 42%, transparent);
+        --bs-pill-danger-text: var(--color-error);
+
+        --bs-pill-info-bg: color-mix(in oklab, var(--color-info) 15%, transparent);
+        --bs-pill-info-border: color-mix(in oklab, var(--color-info) 40%, transparent);
+        --bs-pill-info-text: var(--color-info);
+
+        --bs-pill-neutral-bg: color-mix(in oklab, var(--color-base-content) 6%, transparent);
+        --bs-pill-neutral-border: var(--bs-border);
+        --bs-pill-neutral-text: var(--bs-muted);
+      }
+
+      .bs-status-pill,
+      .bs-role-pill,
+      .bs-soft-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 6.4rem;
+        height: 2rem;
+        border-radius: 999px;
+        padding: 0 0.75rem;
+        font-size: 0.72rem;
+        font-weight: 900;
+        line-height: 1;
+        white-space: nowrap;
+        box-shadow: none;
+      }
+
+      .bs-status-pill.is-done,
+      .bs-pill-success {
+        color: var(--bs-pill-success-text) !important;
+        background: var(--bs-pill-success-bg) !important;
+        border: 1px solid var(--bs-pill-success-border) !important;
+      }
+
+      .bs-status-pill.is-waiting,
+      .bs-pill-warning {
+        color: var(--bs-pill-warning-text) !important;
+        background: var(--bs-pill-warning-bg) !important;
+        border: 1px solid var(--bs-pill-warning-border) !important;
+      }
+
+      .bs-status-pill.is-cancelled,
+      .bs-pill-danger {
+        color: var(--bs-pill-danger-text) !important;
+        background: var(--bs-pill-danger-bg) !important;
+        border: 1px solid var(--bs-pill-danger-border) !important;
+      }
+
+      .bs-status-pill.is-active,
+      .bs-pill-info {
+        color: var(--bs-pill-info-text) !important;
+        background: var(--bs-pill-info-bg) !important;
+        border: 1px solid var(--bs-pill-info-border) !important;
+      }
+
+      .bs-pill-neutral,
+      .bs-role-pill {
+        color: var(--bs-pill-neutral-text) !important;
+        background: var(--bs-pill-neutral-bg) !important;
+        border: 1px solid var(--bs-pill-neutral-border) !important;
+      }
+
+</style>
   </head>
   <body class="min-h-screen">
       <%- include("./partials/storageHelpers") %>
-    <!-- <body class="min-h-screen bg-gradient-to-br from-slate-900 via-zinc-900 to-slate-800 p-4"> -->
-    <!-- <body> -->
       <%
         const authPages = ["login", "register", "forgot-password"];
         const isAuthPage = authPages.includes(currentPage);
@@ -96,3 +451,4 @@
       <% } %>
   </body>
 </html>
+

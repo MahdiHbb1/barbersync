@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html data-theme="business" lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %> - BarberSync</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("barbersync-theme");
+          if (t) document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="min-h-screen grid place-items-center bg-base-200 p-6">
+    <main class="w-full max-w-md rounded-2xl border border-base-300 bg-base-100 p-8 text-center shadow-xl">
+      <p class="text-6xl font-black text-primary"><%= status %></p>
+      <h1 class="mt-4 text-xl font-bold text-base-content"><%= title %></h1>
+      <p class="mt-2 text-sm text-base-content/70"><%= message %></p>
+      <a href="/" class="btn btn-primary mt-6">Kembali ke Beranda</a>
+    </main>
+  </body>
+</html>

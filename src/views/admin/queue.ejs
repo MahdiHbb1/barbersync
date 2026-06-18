@@ -1,60 +1,104 @@
 <section class="space-y-6" x-data="adminQueueApp()" x-init="init()" x-cloak>
-  <div class="space-y-2">
-    <p class="text-xs uppercase tracking-[0.35em] text-primary font-semibold">
-      Operasional Harian
+  <header>
+    <p class="bs-page-kicker">Operasional Harian</p>
+    <h2 class="bs-page-title">Daftar Antrian</h2>
+    <p class="bs-page-copy">
+      Pantau pelanggan yang menunggu, dipanggil, dan sedang dikerjakan tanpa mengubah alur operasional existing.
     </p>
-    <h2 class="text-3xl lg:text-4xl font-bold">Daftar Antrian</h2>
-    <p class="text-base-content/70 max-w-3xl">
-      Lihat urutan pelanggan yang sedang menunggu, sedang dipanggil, dan sedang
-      dikerjakan. Data mengikuti booking frontend secara realtime.
-    </p>
-  </div>
+  </header>
 
-  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Total Antrian</p>
-      <h3
-        class="text-3xl font-bold text-primary mt-2"
-        x-text="queue.length"
-      ></h3>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Sedang Dipanggil</p>
-      <h3
-        class="text-3xl font-bold text-warning mt-2"
-        x-text="queue.filter((item) => item.statusBooking === 'pending').length"
-      ></h3>
-    </div>
-    <div
-      class="bg-base-100/20 backdrop-blur-sm rounded-2xl p-5 border border-base-content/10"
-    >
-      <p class="text-sm text-base-content/70">Sedang Dikerjakan</p>
-      <h3
-        class="text-3xl font-bold text-info mt-2"
-        x-text="queue.filter((item) => item.statusBooking === 'dalam_proses').length"
-      ></h3>
-    </div>
+  <section class="bs-stat-grid">
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Total Antrian</p>
+      <h3 class="bs-stat-value text-primary" x-text="queue.length"></h3>
+      <p class="bs-subtext mt-2">Booking aktif yang masuk antrean layanan.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Menunggu Dipanggil</p>
+      <h3 class="bs-stat-value text-warning" x-text="waitingQueue().length"></h3>
+      <p class="bs-subtext mt-2">Prioritas awal untuk diproses.</p>
+    </article>
+
+    <article class="bs-stat-card">
+      <p class="bs-stat-label">Sedang Dikerjakan</p>
+      <h3 class="bs-stat-value text-info" x-text="inProgressQueue().length"></h3>
+      <p class="bs-subtext mt-2">Pelanggan sudah masuk proses layanan.</p>
+    </article>
   </section>
 
-  <section
-    class="bg-base-100/20 backdrop-blur-sm rounded-2xl border border-base-content/10 overflow-hidden"
-  >
-    <div
-      class="flex items-center justify-between px-5 py-4 border-b border-base-content/10"
-    >
-      <h3 class="text-xl font-semibold">Detail Antrian</h3>
-      <a href="/admin" class="text-sm text-primary font-semibold"
-        >Kembali ke ringkasan</a
-      >
+  <section class="bs-table-card">
+    <div class="bs-table-header">
+      <div>
+        <h3 class="text-xl font-bold">Detail Antrian</h3>
+        <p class="bs-subtext mt-1">
+          Gunakan aksi singkat untuk memindahkan status pelanggan.
+        </p>
+      </div>
+
+      <a href="/admin" class="bs-link-gold text-sm">
+        Kembali ke ringkasan
+      </a>
     </div>
-    <div class="overflow-x-auto">
-      <table class="table">
+
+    <div class="bs-filter-bar">
+      <div class="bs-filter-row">
+        <input
+          x-model="search"
+          type="text"
+          class="bs-filter-input"
+          placeholder="Cari pelanggan, layanan, kapster, atau kode booking..."
+        />
+
+        <div class="bs-filter-chip-group">
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'all' ? 'is-active' : ''"
+            @click="statusFilter = 'all'"
+          >
+            Semua
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'menunggu' ? 'is-active' : ''"
+            @click="statusFilter = 'menunggu'"
+          >
+            Menunggu
+          </button>
+
+          <button
+            type="button"
+            class="bs-filter-chip"
+            :class="statusFilter === 'dalam_proses' ? 'is-active' : ''"
+            @click="statusFilter = 'dalam_proses'"
+          >
+            Dikerjakan
+          </button>
+        </div>
+      </div>
+
+      <p class="bs-subtext">
+        Menampilkan <span class="font-bold text-base-content" x-text="filteredQueue().length"></span>
+        dari <span class="font-bold text-base-content" x-text="queue.length"></span> antrian.
+      </p>
+    </div>
+
+    <template x-if="filteredQueue().length === 0">
+      <div class="bs-empty-state">
+        <h4>Antrian masih kosong.</h4>
+        <p class="mt-2 text-sm">
+          Antrian akan muncul setelah ada booking aktif dari pelanggan.
+        </p>
+      </div>
+    </template>
+
+    <div class="overflow-x-auto" x-show="filteredQueue().length > 0">
+      <table class="bs-data-table">
         <thead>
-          <tr class="text-base-content/60">
+          <tr>
             <th>No</th>
             <th>Pelanggan</th>
             <th>Layanan</th>
@@ -64,51 +108,57 @@
             <th>Aksi</th>
           </tr>
         </thead>
+
         <tbody>
-          <template x-for="item in queue" :key="item.bookingId">
+          <template x-for="item in filteredQueue()" :key="item.bookingId">
             <tr>
               <td>
-                <span
-                  class="font-bold text-primary"
-                  x-text="'#' + item.nomorAntrian"
-                ></span>
+                <span class="bs-booking-code" x-text="'#' + item.nomorAntrian"></span>
               </td>
+
               <td>
-                <div
-                  class="font-semibold"
-                  x-text="item.userName || item.userEmail"
-                ></div>
-                <div
-                  class="text-xs text-base-content/60"
-                  x-text="item.bookingId"
-                ></div>
+                <div class="bs-table-primary" x-text="item.userName || item.userEmail || 'Pelanggan'"></div>
+                <div class="bs-table-secondary" x-text="item.bookingId || '-'"></div>
               </td>
-              <td x-text="item.serviceName"></td>
-              <td x-text="item.barberName"></td>
-              <td x-text="item.jamBooking"></td>
+
+              <td>
+                <div class="bs-table-primary" x-text="item.serviceName || '-'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="item.barberName || '-'"></div>
+              </td>
+
+              <td>
+                <div class="bs-table-primary" x-text="item.jamBooking || '-'"></div>
+              </td>
+
               <td>
                 <span
-                  class="inline-flex px-3 py-1 rounded-full border text-xs font-semibold"
+                  class="bs-status-pill"
                   :class="statusClass(item.statusBooking)"
                   x-text="statusLabel(item.statusBooking)"
                 ></span>
               </td>
+
               <td>
-                <div class="flex flex-wrap gap-2">
+                <div class="bs-action-row">
                   <button
-                    class="btn btn-xs btn-primary"
+                    class="bs-action-btn bs-action-primary"
                     @click="setStatus(item, 'dalam_proses')"
                   >
                     Panggil
                   </button>
+
                   <button
-                    class="btn btn-xs btn-outline"
+                    class="bs-action-btn bs-action-outline"
                     @click="setStatus(item, 'selesai')"
                   >
                     Selesai
                   </button>
+
                   <button
-                    class="btn btn-xs btn-ghost text-error"
+                    class="bs-action-btn bs-action-danger"
                     @click="setStatus(item, 'dibatalkan')"
                   >
                     Batal
@@ -123,39 +173,106 @@
   </section>
 </section>
 
+<script type="application/json" id="queue-data">
+  <%- safeJson(queue || []) %>
+</script>
+
 <script>
   function adminQueueApp() {
     return {
       currentPage: "admin-queue",
-      queue: <%- JSON.stringify(queue || []) %>,
+      queue: [],
+      search: "",
+      statusFilter: "all",
+
+      init() {
+        const dataEl = document.getElementById("queue-data");
+
+        try {
+          this.queue = JSON.parse(dataEl?.textContent || "[]");
+        } catch (error) {
+          console.error("Gagal membaca data antrian:", error);
+          this.queue = [];
+        }
+
+        this.queue = Array.isArray(this.queue) ? this.queue : [];
+      },
+
+      waitingQueue() {
+        return this.queue.filter((item) => {
+          return ["pending", "menunggu", "dikonfirmasi"].includes(item.statusBooking);
+        });
+      },
+
+      inProgressQueue() {
+        return this.queue.filter((item) => item.statusBooking === "dalam_proses");
+      },
+
+      normalizeStatus(status) {
+        if (status === "pending" || status === "dikonfirmasi") return "menunggu";
+        return status || "menunggu";
+      },
+
+      filteredQueue() {
+        const keyword = this.search.trim().toLowerCase();
+
+        return this.queue.filter((item) => {
+          const normalizedStatus = this.normalizeStatus(item.statusBooking);
+
+          const matchesStatus =
+            this.statusFilter === "all" || normalizedStatus === this.statusFilter;
+
+          const haystack = [
+            item.bookingId,
+            item.nomorAntrian,
+            item.userName,
+            item.userEmail,
+            item.serviceName,
+            item.barberName,
+            item.jamBooking,
+            item.statusBooking,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+
+          const matchesSearch = !keyword || haystack.includes(keyword);
+
+          return matchesStatus && matchesSearch;
+        });
+      },
 
       statusClass(status) {
         switch (status) {
           case "pending":
-            return "bg-warning/20 text-warning border-warning/30";
+          case "menunggu":
+          case "dikonfirmasi":
+            return "is-waiting";
           case "dalam_proses":
-            return "bg-primary/20 text-primary border-primary/30";
+            return "is-active";
           case "selesai":
-            return "bg-success/20 text-success border-success/30";
+            return "is-done";
           case "dibatalkan":
-            return "bg-error/20 text-error border-error/30";
+            return "is-cancelled";
           default:
-            return "bg-base-300 text-base-content/70";
+            return "is-waiting";
         }
       },
 
       statusLabel(status) {
         switch (status) {
           case "pending":
+          case "menunggu":
+          case "dikonfirmasi":
             return "Menunggu";
           case "dalam_proses":
-            return "Sedang Dikerjakan";
+            return "Dikerjakan";
           case "selesai":
             return "Selesai";
           case "dibatalkan":
             return "Dibatalkan";
           default:
-            return status;
+            return status || "Menunggu";
         }
       },
 
@@ -178,9 +295,6 @@
 
         document.body.appendChild(form);
         form.submit();
-      },
-
-      init() {
       },
     };
   }

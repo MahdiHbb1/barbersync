@@ -63,8 +63,15 @@ const transaction = (callback) => {
   }
 };
 
-const normalizeDate = (value = new Date()) =>
-  new Date(value).toISOString().split("T")[0];
+const normalizeDate = (value = new Date()) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    // Never throw on bad input; callers validate at the boundary and the
+    // safe fallback is today's date.
+    return new Date().toISOString().split("T")[0];
+  }
+  return date.toISOString().split("T")[0];
+};
 
 const addDays = (value, amount) => {
   const date = new Date(`${normalizeDate(value)}T00:00:00.000Z`);
@@ -369,9 +376,45 @@ const ensureDemoBookings = () => {
   }
 };
 
+const ensurePaymentsBackfill = () => {
+  const pending = queryAll(
+    `SELECT bk.bookingId, bk.totalHarga, bk.statusBooking
+     FROM bookings bk
+     LEFT JOIN payments p ON p.bookingId = bk.bookingId
+     WHERE p.paymentId IS NULL`,
+  );
+  if (pending.length === 0) {
+    return;
+  }
+
+  const methods = ["tunai", "qris", "transfer", "ewallet"];
+  transaction(() => {
+    for (const booking of pending) {
+      const statusPembayaran =
+        booking.statusBooking === "selesai"
+          ? "sudah_bayar"
+          : booking.statusBooking === "dibatalkan"
+            ? "dikembalikan"
+            : "belum_bayar";
+      const method = methods[Number(booking.bookingId) % methods.length];
+      run(
+        `INSERT OR IGNORE INTO payments (bookingId, jumlahBayar, metodePembayaran, statusPembayaran)
+         VALUES (?, ?, ?, ?)`,
+        [
+          booking.bookingId,
+          Number(booking.totalHarga) || 0,
+          method,
+          statusPembayaran,
+        ],
+      );
+    }
+  });
+};
+
 ensureSchema();
 ensureSeeded();
 ensureDemoBookings();
 ensureSchedulesForDate();
+ensurePaymentsBackfill();
 
 export { database, queryAll, queryOne, run, transaction, normalizeDate };

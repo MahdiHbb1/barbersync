@@ -12,6 +12,19 @@ import {
   listSchedules,
   listServices,
 } from "../services/publicService.js";
+import { isValidDateString } from "../lib/validators.js";
+
+// Reject malformed date query parameters.
+const rejectInvalidDate = (req, res) => {
+  const { date } = req.query;
+  if (date !== undefined && !isValidDateString(String(date))) {
+    res
+      .status(400)
+      .json({ ok: false, message: "Format tanggal tidak valid (YYYY-MM-DD)" });
+    return true;
+  }
+  return false;
+};
 
 const render = (res, view, title, currentPage, data = {}) =>
   res.render(view, {
@@ -63,11 +76,13 @@ export const getServicesApi = (req, res) => {
 };
 
 export const getBarbersApi = (req, res) => {
+  if (rejectInvalidDate(req, res)) return;
   const date = req.query.date ? String(req.query.date) : undefined;
   res.json({ ok: true, barbers: listBarbers(date) });
 };
 
 export const getSchedulesApi = (req, res) => {
+  if (rejectInvalidDate(req, res)) return;
   const date = req.query.date ? String(req.query.date) : undefined;
   const barberId = req.query.barberId ? Number(req.query.barberId) : null;
   res.json({
@@ -78,6 +93,7 @@ export const getSchedulesApi = (req, res) => {
 };
 
 export const getPublicBootstrapApi = (req, res) => {
+  if (rejectInvalidDate(req, res)) return;
   const date = req.query.date ? String(req.query.date) : undefined;
   res.json({ ok: true, ...getPublicBootstrapData(date) });
 };
